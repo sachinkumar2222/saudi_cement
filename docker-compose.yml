@@ -1,12 +1,23 @@
 services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: saudi-cement-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+
   backend:
     build:
       context: ./backend
     container_name: saudi-cement-backend
     restart: unless-stopped
+    depends_on:
+      - mosquitto
     environment:
       PORT: ${BACKEND_PORT:-4000}
-      MQTT_HOST: ${MQTT_HOST:-localhost}
+      MQTT_HOST: ${MQTT_HOST:-mosquitto}
       MQTT_PORT: ${MQTT_PORT:-1883}
       OTA_UPDATE_PASSWORD: ${OTA_UPDATE_PASSWORD:-Dts@chennai}
       HIVEMQ_HOST: ${HIVEMQ_HOST:-}
