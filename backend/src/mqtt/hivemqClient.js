@@ -12,7 +12,7 @@ let client = null;
 let onUpdateCallback = null;
 
 const ACTUATOR_LOGIC_INVERTED = false;
-const PREFIX = "plant/cement-dubai";
+const PREFIX = "plant/cement-saudi";
 
 function invertOnOff(v) {
   if (v === "on") return "off";
