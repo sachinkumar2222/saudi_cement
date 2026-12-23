@@ -28,6 +28,8 @@ services:
       HIVEMQ_PASSWORD: ${HIVEMQ_PASSWORD:-Admin@321}
     ports:
       - "${BACKEND_PORT:-4000}:4000"
+    volumes:
+      - ./backend/data:/app/data
 
   dashboard:
     build:

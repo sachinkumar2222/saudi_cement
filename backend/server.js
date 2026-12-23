@@ -18,6 +18,7 @@ const actionRoutes = require("./src/routes/action");
 const materialsRoutes = require("./src/routes/materials");
 const healthRoutes = require("./src/routes/health");
 const otaRoutes = require("./src/routes/ota");
+const historyRoutes = require("./src/routes/history");
 
 const app = express();
 app.use(cors());
@@ -27,6 +28,7 @@ app.use("/api", itemsRoutes);
 app.use("/api", actionRoutes);
 app.use("/api", materialsRoutes);
 app.use("/api", healthRoutes);
+app.use("/api", historyRoutes);
 app.use("/api/ota", otaRoutes);
 app.use("/api/system", otaRoutes);
 

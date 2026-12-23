@@ -37,6 +37,7 @@ build/
 *.pfx
 
 # Local runtime data
+backend/data/
 *.sqlite
 *.sqlite3
 *.db

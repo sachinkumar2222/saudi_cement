@@ -4,6 +4,7 @@
 // place values are held, and it is wiped on every backend restart by design.
 
 const { allItemIds, findItem } = require("../config/itemRegistry");
+const historyStore = require("./historyStore");
 
 const state = new Map(); // item_id -> { value, unit, ts, dispensing?, target? }
 const MAX_MATERIAL_WEIGHT_GRAMS = 5000;
@@ -34,6 +35,7 @@ function setValue(item_id, value, unit) {
   const existing = state.get(item_id) || {};
   const updated = { ...existing, value, unit, ts: Date.now() };
   state.set(item_id, updated);
+  historyStore.recordSensorValue(item_id, value);
   return updated;
 }
 
@@ -41,6 +43,11 @@ function setDispenseStatus(item_id, status) {
   const existing = state.get(item_id) || {};
   const updated = { ...existing, dispensing: status === "dispensing", ts: Date.now() };
   state.set(item_id, updated);
+  if (status === "done" || status === "complete" || status === "completed") {
+    historyStore.completeDispenseTracking(item_id, existing.value, "done");
+  } else if (status === "stopped" || status === "failed" || status === "error") {
+    historyStore.cancelDispenseTracking(item_id);
+  }
   return updated;
 }
 

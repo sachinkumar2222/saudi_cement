@@ -4,6 +4,7 @@ import AllControlsTab from "./components/AllControlsTab.jsx";
 import KilnTab from "./components/KilnTab.jsx";
 import ConveyorsTab from "./components/ConveyorsTab.jsx";
 import HoppersTab from "./components/HoppersTab.jsx";
+import HistoryTab from "./components/HistoryTab.jsx";
 import OtaManagement from "./components/OtaManagement.jsx";
 import HopperWidgetRoute from "./components/HopperWidgetRoute.jsx";
 
@@ -34,6 +35,13 @@ const TABS = [
     label: "Hoppers & Dispense",
     icon: "⚖️",
     gradient: "from-blue-500 to-cyan-600",
+    shadow: "shadow-blue-500/25",
+  },
+  {
+    id: "history",
+    label: "History & Analytics",
+    icon: "📊",
+    gradient: "from-blue-600 to-indigo-700",
     shadow: "shadow-blue-500/25",
   },
 ];
@@ -269,7 +277,7 @@ export default function App() {
       </nav>
 
       {/* Tab Contents: No-Scroll Architecture */}
-      <main key={activeTab} className="flex-1 overflow-y-auto lg:overflow-hidden animate-tab-content">
+      <main key={activeTab} className={`flex-1 overflow-y-auto ${activeTab === "history" ? "" : "lg:overflow-hidden"} animate-tab-content`}>
         {activeTab === "relays" && (
           <AllControlsTab items={items} manualOverrides={manualOverrides} />
         )}
@@ -290,6 +298,8 @@ export default function App() {
         {activeTab === "hoppers" && (
           <HoppersTab items={items} manualOverrides={manualOverrides} />
         )}
+
+        {activeTab === "history" && <HistoryTab />}
       </main>
     </div>
   );
