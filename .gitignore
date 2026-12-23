@@ -38,6 +38,9 @@ build/
 
 # Local runtime data
 backend/data/
+mosquitto/data/
+mosquitto/log/
+mosquitto/config/passwd
 *.sqlite
 *.sqlite3
 *.db

@@ -3,10 +3,23 @@ services:
     image: eclipse-mosquitto:2.0
     container_name: saudi-cement-mosquitto
     restart: unless-stopped
+    environment:
+      MQTT_USER: ${MQTT_USER:-saudi_test}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-Hahakob09}
     ports:
-      - "1883:1883"
+      - "${MOSQUITTO_PORT:-1883}:1883"
     volumes:
       - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    command: >
+      sh -c '
+      mkdir -p /mosquitto/data /mosquitto/log &&
+      mosquitto_passwd -b -c /mosquitto/config/passwd "$$MQTT_USER" "$$MQTT_PASSWORD" &&
+      chmod 0700 /mosquitto/config/passwd &&
+      chown mosquitto:mosquitto /mosquitto/config/passwd /mosquitto/data /mosquitto/log &&
+      exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
+      '
 
   backend:
     build:
@@ -19,8 +32,8 @@ services:
       PORT: ${BACKEND_PORT:-4000}
       MQTT_HOST: ${MQTT_HOST:-mosquitto}
       MQTT_PORT: ${MQTT_PORT:-1883}
-      MQTT_USER: ${MQTT_USER:-}
-      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      MQTT_USER: ${MQTT_USER:-saudi_test}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-Hahakob09}
       OTA_UPDATE_PASSWORD: ${OTA_UPDATE_PASSWORD:-Dts@chennai}
       HIVEMQ_HOST: ${HIVEMQ_HOST:-}
       HIVEMQ_PORT: ${HIVEMQ_PORT:-8883}
