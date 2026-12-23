@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<!--
+  Glassmorphic Zone Widget for Cupola 360 Camera Overlays
+  Usage:
+    zone.html?zone=kiln
+    zone.html?zone=preheating
+    zone.html?zone=cooler
+    zone.html?zone=materials
+    zone.html?zone=crusher
+    zone.html?zone=conveyors
+    zone.html?zone=feeder
+    zone.html?zone=grinding
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zone Widget</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 6px;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+    }
+    .zone-card {
+      width: 280px;
+      border-radius: 18px;
+      padding: 14px;
+      background: var(--card-bg, rgba(120, 60, 20, 0.42));
+      border: 1px solid var(--card-border, rgba(255, 200, 150, 0.32));
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .zone-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #f8fafc;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .sensors-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sensor-box {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+    .sensor-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent, #fcd34d);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sensor-val {
+      font-size: 21px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+    .sensor-unit {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent, #fcd34d);
+      margin-left: 2px;
+    }
+    .actuators-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .actuators-list.no-sensors {
+      padding-top: 0;
+      border-top: none;
+    }
+    .actuator-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+    .actuator-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .btn-group {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .cmd-btn {
+      min-width: 40px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cmd-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    .cmd-btn:active {
+      transform: scale(0.95);
+    }
+    .cmd-btn.active-on {
+      background: #16a34a;
+      border-color: #4ade80;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+    }
+    .cmd-btn.active-off {
+      background: #e11d48;
+      border-color: #fb7185;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    const backendProtocol = window.location.protocol === "https:" ? "https:" : "http:";
+    const websocketProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const API_BASE = `${backendProtocol}//${window.location.hostname}:4000`;
+    const WS_URL   = `${websocketProtocol}//${window.location.hostname}:4000/ws`;
+
+    const ZONES = {
+      kiln: {
+        title: "Kiln Zone",
+        icon: "🔥",
+        bg: "rgba(180, 95, 35, 0.42)",
+        border: "rgba(253, 186, 116, 0.45)",
+        accent: "#fdba74",
+        sensors: [
+          { id: "klin_dht_temp", label: "Temperature", unit: "°C", decimals: 1 },
+          { id: "klin_dht_humidity", label: "Humidity", unit: "%", decimals: 0 },
+        ],
+        actuators: [
+          { id: "klin", label: "Kiln Motor", commands: ["on", "off"] },
+          { id: "klin_heater", label: "Kiln Heater", commands: ["on", "off"] },
+          { id: "heat_blower", label: "Heat Blower", commands: ["on", "off"] },
+        ],
+      },
+      preheating: {
+        title: "Preheating Tower",
+        icon: "🗼",
+        bg: "rgba(88, 45, 165, 0.42)",
+        border: "rgba(196, 181, 253, 0.4)",
+        accent: "#c4b5fd",
+        sensors: [
+          { id: "preheating_tower_dht_temp", label: "Temperature", unit: "°C", decimals: 1 },
+          { id: "preheating_tower_dht_humidity", label: "Humidity", unit: "%", decimals: 0 },
+        ],
+        actuators: [
+          { id: "preheating_tower_heater", label: "Heater", commands: ["on", "off"] },
+          { id: "preheating_tower_fan", label: "Fan", commands: ["on", "off"] },
+        ],
+      },
+      cooler: {
+        title: "Cooler Zone",
+        icon: "❄️",
+        bg: "rgba(14, 116, 144, 0.42)",
+        border: "rgba(103, 232, 249, 0.4)",
+        accent: "#67e8f9",
+        sensors: [
+          { id: "cooler_dht_temp", label: "Temperature", unit: "°C", decimals: 1 },
+          { id: "cooler_dht_humidity", label: "Humidity", unit: "%", decimals: 0 },
+        ],
+        actuators: [],
+      },
+      materials: {
+        title: "Raw Materials",
+        icon: "🪨",
+        bg: "rgba(6, 95, 70, 0.44)",
+        border: "rgba(110, 231, 183, 0.38)",
+        accent: "#6ee7b7",
+        sensors: [
+          { id: "gypsum", label: "Gypsum", unit: "g", decimals: 1 },
+          { id: "clay", label: "Clay", unit: "g", decimals: 1 },
+          { id: "iron_ore", label: "Iron Ore", unit: "g", decimals: 1 },
+          { id: "sand", label: "Sand", unit: "g", decimals: 1 },
+        ],
+        actuators: [
+          { id: "lime_stone", label: "Limestone Gate", commands: ["open", "close"] },
+        ],
+      },
+      crusher: {
+        title: "Crusher Zone",
+        icon: "⚙️",
+        bg: "rgba(146, 64, 14, 0.44)",
+        border: "rgba(252, 211, 77, 0.4)",
+        accent: "#fcd34d",
+        sensors: [],
+        actuators: [
+          { id: "crusher", label: "Crusher", commands: ["on", "off"] },
+          { id: "conveyor_2", label: "Conveyor 2", commands: ["on", "off"] },
+        ],
+      },
+      conveyors: {
+        title: "Conveyors",
+        icon: "🔄",
+        bg: "rgba(30, 64, 175, 0.42)",
+        border: "rgba(147, 197, 253, 0.4)",
+        accent: "#93c5fd",
+        sensors: [],
+        actuators: [
+          { id: "conveyor_1", label: "Conveyor 1", commands: ["on", "off"] },
+          { id: "conveyor_2", label: "Conveyor 2", commands: ["on", "off"] },
+          { id: "conveyor_3", label: "Conveyor 3", commands: ["on", "off"] },
+          { id: "conveyor_4", label: "Conveyor 4", commands: ["on", "off"] },
+        ],
+      },
+      feeder: {
+        title: "Feeder & Vibration",
+        icon: "📳",
+        bg: "rgba(159, 18, 57, 0.42)",
+        border: "rgba(253, 164, 175, 0.4)",
+        accent: "#fda4af",
+        sensors: [
+          { id: "vibration_sensor", label: "Vibration", unit: "m/s²", decimals: 2 },
+        ],
+        actuators: [
+          { id: "vibration_motor", label: "Vibration Motor", commands: ["on", "off"] },
+        ],
+      },
+      grinding: {
+        title: "Grinding / Ball Mills",
+        icon: "🏭",
+        bg: "rgba(15, 118, 110, 0.44)",
+        border: "rgba(94, 234, 212, 0.4)",
+        accent: "#5eead4",
+        sensors: [],
+        actuators: [
+          { id: "ball_mill_1", label: "Ball Mill 1", commands: ["on", "off"] },
+          { id: "ball_mill_2", label: "Ball Mill 2", commands: ["on", "off"] },
+        ],
+      },
+      limestone: {
+        title: "Limestone Gate",
+        icon: "🪨",
+        bg: "rgba(6, 95, 70, 0.44)",
+        border: "rgba(110, 231, 183, 0.38)",
+        accent: "#6ee7b7",
+        sensors: [],
+        actuators: [
+          { id: "lime_stone", label: "Limestone Gate", commands: ["open", "close"] },
+        ],
+      },
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const pathZone = window.location.pathname.replace(/^\/+/, "").replace(/\.html$/, "").toLowerCase();
+    const zoneKey = (params.get("zone") || (ZONES[pathZone] ? pathZone : "kiln")).toLowerCase();
+    const zone = ZONES[zoneKey];
+    const root = document.getElementById("root");
+
+    if (!zone) {
+      root.innerHTML = `<div class="zone-card"><div class="zone-header">Unknown zone: ${zoneKey}</div><div style="font-size:12px;color:#cbd5e1;">Use ?zone=${Object.keys(ZONES).join(" | ")}</div></div>`;
+    } else {
+      const sensorsHtml = zone.sensors.length
+        ? `<div class="sensors-grid">${zone.sensors.map((s) => `
+            <div class="sensor-box">
+              <div class="sensor-label">${s.label}</div>
+              <div class="sensor-val"><span id="val-${s.id}">--</span><span class="sensor-unit">${s.unit}</span></div>
+            </div>
+          `).join("")}</div>`
+        : "";
+
+      const actuatorsHtml = zone.actuators.length
+        ? `<div class="actuators-list ${zone.sensors.length ? "" : "no-sensors"}">${zone.actuators.map((a) => `
+            <div class="actuator-row">
+              <span class="actuator-name">${a.label}</span>
+              <div class="btn-group">
+                <button class="cmd-btn" id="btn-${a.id}-${a.commands[0]}" data-id="${a.id}" data-cmd="${a.commands[0]}">${a.commands[0].toUpperCase()}</button>
+                <button class="cmd-btn" id="btn-${a.id}-${a.commands[1]}" data-id="${a.id}" data-cmd="${a.commands[1]}">${a.commands[1].toUpperCase()}</button>
+              </div>
+            </div>
+          `).join("")}</div>`
+        : "";
+
+      root.innerHTML = `
+        <div class="zone-card" style="--card-bg:${zone.bg};--card-border:${zone.border};--accent:${zone.accent};">
+          <div class="zone-header"><span>${zone.icon}</span><span>${zone.title}</span></div>
+          ${sensorsHtml}
+          ${actuatorsHtml}
+        </div>
+      `;
+
+      const watchedIds = new Set([
+        ...zone.sensors.map((s) => s.id),
+        ...zone.actuators.map((a) => a.id),
+      ]);
+
+      function renderItem(id, value) {
+        const sensor = zone.sensors.find((s) => s.id === id);
+        if (sensor) {
+          const el = document.getElementById(`val-${id}`);
+          if (!el) return;
+          if (value === null || value === undefined) {
+            el.textContent = "--";
+          } else if (typeof value === "number") {
+            const v = value < 0 ? 0 : value;
+            el.textContent = v.toFixed(sensor.decimals);
+          } else {
+            el.textContent = String(value);
+          }
+        }
+
+        const actuator = zone.actuators.find((a) => a.id === id);
+        if (actuator) {
+          const [c0, c1] = actuator.commands;
+          const b0 = document.getElementById(`btn-${id}-${c0}`);
+          const b1 = document.getElementById(`btn-${id}-${c1}`);
+          if (b0 && b1) {
+            b0.classList.toggle("active-on", value === c0);
+            b1.classList.toggle("active-off", value === c1);
+          }
+        }
+      }
+
+      document.querySelectorAll(".cmd-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          const cmd = btn.dataset.cmd;
+          renderItem(id, cmd); // optimistic update
+          fetch(`${API_BASE}/api/item/${id}/action`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ command: cmd }),
+          }).catch(() => {});
+        });
+      });
+
+      async function fetchSnapshot() {
+        try {
+          const r = await fetch(`${API_BASE}/api/items`, { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
+          for (const id of watchedIds) {
+            if (data[id]) renderItem(id, data[id].value);
+          }
+        } catch {}
+      }
+
+      function connectWs() {
+        const ws = new WebSocket(WS_URL);
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === "update" && watchedIds.has(msg.item_id)) {
+              renderItem(msg.item_id, msg.value);
+            }
+          } catch {}
+        };
+        ws.onclose = () => setTimeout(connectWs, 2000);
+        ws.onerror = () => ws.close();
+      }
+
+      fetchSnapshot();
+      connectWs();
+    }
+  </script>
+</body>
+</html>

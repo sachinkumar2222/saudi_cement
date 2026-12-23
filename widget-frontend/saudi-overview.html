@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Saudi Cement | Live Operations</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #f5f7fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #101b2acb; padding: 14px; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .title { font-size: 17px; font-weight: 750; }
+    .sub { color: #bdc9d9; font-size: 11px; }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .pill { font-size: 11px; padding: 5px 9px; border-radius: 99px; background: #29394a; color: #d4dce6; font-weight: 600; }
+    .pill.online { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .pill.offline { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .tile { background: #1b2b3a; border: 1px solid #38506a; border-radius: 11px; padding: 11px; min-width: 0; }
+    .tile small { display: block; color: #c1cad7; font-size: 11px; }
+    .tile strong { font-size: 21px; display: block; margin-top: 5px; word-break: break-all; }
+    .tile em { font-style: normal; font-size: 11px; color: #c3d0df; }
+    .section { font-size: 11px; color: #bdc9d9; text-transform: uppercase; letter-spacing: .12em; margin: 15px 0 8px; }
+    .state { display: flex; justify-content: space-between; align-items: center; font-size: 12px; border-bottom: 1px solid #304255; padding: 8px 2px; }
+    .on, .open { color: #60d7a6; }
+    .off, .close { color: #9eb0c4; }
+    .warn { color: #f5bb64; }
+    .override { font-size: 10px; background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+    .notice { color: #bdc9d9; font-size: 10px; margin-top: 13px; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <div class="title">Saudi Cement Plant</div>
+      <div class="sub">Cupola live telemetry • ESP32-1 / ESP32-2</div>
+    </div>
+    <div class="pills">
+      <span id="esp1-pill" class="pill">ESP1: --</span>
+      <span id="esp2-pill" class="pill">ESP2: --</span>
+      <span id="connection" class="pill">CONNECTING</span>
+    </div>
+  </div>
+
+  <div class="section">Raw materials · grams</div>
+  <div id="materials" class="grid"></div>
+
+  <div class="section">Environmental sensors</div>
+  <div id="sensors" class="grid"></div>
+
+  <div class="section">Equipment states</div>
+  <div id="actuators"></div>
+
+  <div class="notice">
+    Values update from backend every 2 seconds. Unknown or stale readings show “--”. This panel is monitoring only, not an equipment safety system.
+  </div>
+
+  <script>
+    const base = `${location.protocol}//${location.hostname}:4000`;
+    const material = [
+      ['gypsum', 'Gypsum'],
+      ['clay', 'Clay'],
+      ['iron_ore', 'Iron Ore'],
+      ['sand', 'Sand'],
+    ];
+    const sensors = [
+      ['klin_dht_temp', 'Kiln temperature'],
+      ['klin_dht_humidity', 'Kiln humidity'],
+      ['cooler_dht_temp', 'Cooler temperature'],
+      ['cooler_dht_humidity', 'Cooler humidity'],
+      ['preheating_tower_dht_temp', 'Preheater temperature'],
+      ['preheating_tower_dht_humidity', 'Preheater humidity'],
+      ['vibration_sensor', 'Vibration'],
+    ];
+    const equipment = [
+      ['lime_stone', 'Limestone gate'],
+      ['crusher', 'Crusher'],
+      ['conveyor_1', 'Conveyor 1'],
+      ['conveyor_2', 'Conveyor 2'],
+      ['conveyor_3', 'Conveyor 3'],
+      ['conveyor_4', 'Conveyor 4'],
+      ['klin', 'Kiln motor'],
+      ['klin_heater', 'Kiln heater'],
+      ['heat_blower', 'Kiln blower'],
+      ['preheating_tower_fan', 'Preheater fan'],
+      ['preheating_tower_heater', 'Preheater heater'],
+      ['vibration_motor', 'Vibration motor'],
+      ['ball_mill_1', 'Ball mill 1'],
+      ['ball_mill_2', 'Ball mill 2'],
+    ];
+
+    function valid(x) {
+      return x && x.value !== null && x.value !== undefined && (!x.ts || Date.now() - Number(x.ts) < 15000);
+    }
+
+    function display(x) {
+      if (!valid(x)) return '--';
+      if (typeof x.value === 'number') {
+        const val = x.value < 0 ? 0 : x.value;
+        return val.toFixed(2);
+      }
+      return String(x.value);
+    }
+
+    function tiles(items, definitions) {
+      return definitions.map(([id, label]) => {
+        const x = items[id];
+        return `<div class="tile"><small>${label}</small><strong>${display(x)}</strong><em>${valid(x) ? (x.unit || '') : ''}</em></div>`;
+      }).join('');
+    }
+
+    function updateDevicePill(elId, name, item, deviceInfo) {
+      const el = document.getElementById(elId);
+      const lastSeen = deviceInfo?.lastSeen || item?.ts;
+      const online = (deviceInfo?.status === 'online' || item?.value === 'online' || !!lastSeen) &&
+        lastSeen && (Date.now() - Number(lastSeen) < 15000);
+      el.textContent = `${name}: ${online ? 'ONLINE' : 'OFFLINE'}`;
+      el.className = `pill ${online ? 'online' : 'offline'}`;
+    }
+
+    async function update() {
+      try {
+        const [itemsRes, devRes] = await Promise.all([
+          fetch(`${base}/api/items`, { cache: 'no-store' }),
+          fetch(`${base}/api/devices`, { cache: 'no-store' }).catch(() => null),
+        ]);
+        if (!itemsRes.ok) throw Error(itemsRes.status);
+        const items = await itemsRes.json();
+        const devices = devRes && devRes.ok ? await devRes.json() : {};
+
+        const connEl = document.getElementById('connection');
+        connEl.textContent = 'BACKEND ONLINE';
+        connEl.className = 'pill online';
+
+        updateDevicePill('esp1-pill', 'ESP1', items.esp1_status, devices.esp1);
+        updateDevicePill('esp2-pill', 'ESP2', items.esp2_status, devices.esp2);
+
+        document.getElementById('materials').innerHTML = tiles(items, material);
+        document.getElementById('sensors').innerHTML = tiles(items, sensors);
+        document.getElementById('actuators').innerHTML = equipment.map(([id, name]) => {
+          const v = valid(items[id]) ? String(items[id].value) : 'unknown';
+          const cls = (v === 'on' || v === 'open') ? 'on' : (v === 'off' || v === 'close') ? 'off' : 'warn';
+          const overrideKey = `${id}_manual_override`;
+          const isOverride = items[overrideKey]?.value === true || items[overrideKey]?.value === 'true';
+          const badge = isOverride ? '<span class="override">MANUAL</span>' : '';
+          return `<div class="state"><span>${name}${badge}</span><b class="${cls}">${v.toUpperCase()}</b></div>`;
+        }).join('');
+      } catch (e) {
+        const connEl = document.getElementById('connection');
+        connEl.textContent = 'BACKEND OFFLINE';
+        connEl.className = 'pill offline';
+        document.getElementById('esp1-pill').className = 'pill offline';
+        document.getElementById('esp1-pill').textContent = 'ESP1: --';
+        document.getElementById('esp2-pill').className = 'pill offline';
+        document.getElementById('esp2-pill').textContent = 'ESP2: --';
+        document.getElementById('materials').innerHTML = tiles({}, material);
+        document.getElementById('sensors').innerHTML = tiles({}, sensors);
+        document.getElementById('actuators').innerHTML = 'Unavailable — check backend on port 4000';
+      }
+    }
+
+    update();
+    setInterval(update, 2000);
+  </script>
+</body>
+</html>

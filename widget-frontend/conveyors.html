@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conveyors Zone Card</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { display: none; }
+    .container { display: inline-flex; padding: 6px; background: transparent; }
+    .card {
+      width: 310px;
+      border-radius: 18px;
+      padding: 13px 15px;
+      color: #ffffff;
+      backdrop-filter: blur(20px) saturate(190%);
+      -webkit-backdrop-filter: blur(20px) saturate(190%);
+      background: rgba(30, 64, 175, 0.36);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.45), inset 0 0 20px rgba(59, 130, 246, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      user-select: none;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      padding-bottom: 8px;
+    }
+    .card-title-wrap { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 20px; line-height: 1; }
+    .card-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #dbeafe;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+    .controls-section { display: flex; flex-direction: column; gap: 8px; }
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 8px 12px;
+      gap: 8px;
+    }
+    .control-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+    .btn-group { display: flex; gap: 6px; }
+    .state-btn {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 5px 13px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.10);
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      outline: none;
+      transition: all 0.18s ease;
+      backdrop-filter: blur(6px);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+    .state-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.20); color: #ffffff; transform: translateY(-1px); }
+    .state-btn:active:not(:disabled) { transform: scale(0.96); }
+    .state-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .state-btn.on.active { background: #16a34a; border-color: #4ade80; color: #ffffff; box-shadow: 0 0 12px rgba(34, 197, 94, 0.65); }
+    .state-btn.off.active { background: #dc2626; border-color: #f87171; color: #ffffff; box-shadow: 0 0 12px rgba(239, 68, 68, 0.65); }
+  </style>
+</head>
+<body data-card="conveyors">
+  <div class="container">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="card-icon">🔄</span>
+          <span class="card-title">Conveyors</span>
+        </div>
+      </div>
+
+      <div class="controls-section">
+        <div class="control-row">
+          <span class="control-name">Conveyor 1</span>
+          <div class="btn-group">
+            <button class="state-btn on" id="btn-conveyor_1-on" onclick="sendActuatorCommand('conveyor_1', 'on')">ON</button>
+            <button class="state-btn off active" id="btn-conveyor_1-off" onclick="sendActuatorCommand('conveyor_1', 'off')">OFF</button>
+          </div>
+        </div>
+        <div class="control-row">
+          <span class="control-name">Conveyor 2</span>
+          <div class="btn-group">
+            <button class="state-btn on" id="btn-conveyor_2-on" onclick="sendActuatorCommand('conveyor_2', 'on')">ON</button>
+            <button class="state-btn off active" id="btn-conveyor_2-off" onclick="sendActuatorCommand('conveyor_2', 'off')">OFF</button>
+          </div>
+        </div>
+        <div class="control-row">
+          <span class="control-name">Conveyor 3</span>
+          <div class="btn-group">
+            <button class="state-btn on" id="btn-conveyor_3-on" onclick="sendActuatorCommand('conveyor_3', 'on')">ON</button>
+            <button class="state-btn off active" id="btn-conveyor_3-off" onclick="sendActuatorCommand('conveyor_3', 'off')">OFF</button>
+          </div>
+        </div>
+        <div class="control-row">
+          <span class="control-name">Conveyor 4</span>
+          <div class="btn-group">
+            <button class="state-btn on" id="btn-conveyor_4-on" onclick="sendActuatorCommand('conveyor_4', 'on')">ON</button>
+            <button class="state-btn off active" id="btn-conveyor_4-off" onclick="sendActuatorCommand('conveyor_4', 'off')">OFF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const backendProtocol = window.location.protocol === "https:" ? "https:" : "http:";
+    const websocketProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const API_BASE = `${backendProtocol}//${window.location.hostname}:4000`;
+    const WS_URL = `${websocketProtocol}//${window.location.hostname}:4000/ws`;
+    const WATCHED = ["conveyor_1", "conveyor_2", "conveyor_3", "conveyor_4"];
+
+    function updateActuatorUI(id, state) {
+      const isOn = state === "on";
+      const bOn = document.getElementById(`btn-${id}-on`);
+      const bOff = document.getElementById(`btn-${id}-off`);
+      if (!bOn || !bOff) return;
+      bOn.classList.toggle("active", isOn);
+      bOff.classList.toggle("active", !isOn);
+      bOn.disabled = false;
+      bOff.disabled = false;
+    }
+
+    async function sendActuatorCommand(id, cmd) {
+      const bOn = document.getElementById(`btn-${id}-on`);
+      const bOff = document.getElementById(`btn-${id}-off`);
+      if (bOn) bOn.disabled = true;
+      if (bOff) bOff.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/api/item/${id}/action`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ command: cmd }),
+        });
+        if (!res.ok) throw new Error("Failed");
+        updateActuatorUI(id, cmd);
+      } catch (err) {
+        console.error("Failed to send command:", err);
+      } finally {
+        if (bOn) bOn.disabled = false;
+        if (bOff) bOff.disabled = false;
+      }
+    }
+
+    async function fetchInitialSnapshots() {
+      for (const id of WATCHED) {
+        try {
+          const res = await fetch(`${API_BASE}/api/item/${id}`);
+          if (res.ok) {
+            const data = await res.json();
+            updateActuatorUI(id, data.value);
+          }
+        } catch (e) {}
+      }
+    }
+    fetchInitialSnapshots();
+
+    function connectSocket() {
+      const ws = new WebSocket(WS_URL);
+      ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", items: WATCHED }));
+      ws.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.type === "update" && WATCHED.includes(msg.item_id)) {
+            updateActuatorUI(msg.item_id, msg.value);
+          }
+        } catch (err) {}
+      };
+      ws.onclose = () => setTimeout(connectSocket, 2000);
+      ws.onerror = () => ws.close();
+    }
+    connectSocket();
+  </script>
+</body>
+</html>

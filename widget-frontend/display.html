@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saudi Cement Plant · Widgets Display</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, #0f272a 0%, #060b12 55%, #05080f 100%);
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px 24px 40px;
+      transition: background 0.25s ease;
+    }
+    body.transparent-mode {
+      background: #0a0f18;
+      background-image:
+        linear-gradient(45deg, #111827 25%, transparent 25%),
+        linear-gradient(-45deg, #111827 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #111827 75%),
+        linear-gradient(-45deg, transparent 75%, #111827 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    .topbar {
+      max-width: 1400px;
+      margin: 0 auto 22px;
+      background: rgba(15, 23, 36, 0.86);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-radius: 16px;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #f8fafc;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(148, 163, 184, 0.5);
+    }
+    .nav-btn.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
+
+    .grid {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 18px;
+    }
+
+    .panel {
+      background: rgba(13, 19, 30, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fbbf24;
+    }
+    .panel-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mini-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .mini-btn:hover {
+      background: rgba(51, 65, 85, 1);
+      color: #ffffff;
+    }
+    .mini-btn.copied {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: rgba(16, 185, 129, 0.6);
+      color: #6ee7b7;
+    }
+
+    .frame-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 110px;
+      overflow: hidden;
+    }
+    iframe {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      display: block;
+    }
+
+    .url-bar {
+      background: rgba(6, 10, 18, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .url-bar:hover {
+      color: #e2e8f0;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <div class="brand-title">Saudi Cement Plant · Widgets Display</div>
+        <div class="brand-sub">Live glassmorphic HUD widgets — ready for Cupola360 &amp; operator screens</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/saudi-overview.html" target="_blank">Live Overview</a>
+      <a class="nav-btn" href="/editor" target="_blank">Visual Editor</a>
+      <a class="nav-btn" href="/saudi-master.html" target="_blank">Master Switch</a>
+      <button class="nav-btn" id="toggle-bg">Transparent Mode</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <script>
+    const origin = window.location.origin;
+
+    const WIDGETS = [
+      { title: "Kiln Zone · Sensors & Controls", path: "/kiln", height: 295 },
+      { title: "Preheating Tower · Sensors & Controls", path: "/preheating-tower", height: 295 },
+      { title: "Cooler Zone · Sensors & Blower", path: "/cooler", height: 250 },
+
+      { title: "Crusher · Actuator Control", path: "/crusher", height: 90 },
+      { title: "Conveyor 1 · Actuator Control", path: "/conveyor-1", height: 90 },
+      { title: "Conveyor 2 · Actuator Control", path: "/conveyor-2", height: 90 },
+
+      { title: "Conveyor 3 · Actuator Control", path: "/conveyor-3", height: 90 },
+      { title: "Conveyor 4 · Actuator Control", path: "/conveyor-4", height: 90 },
+      { title: "Limestone Gate · Open / Close", path: "/limestone", height: 90 },
+
+      { title: "Vibration Sensor · Live Reading", path: "/vibration-sensor", height: 135 },
+      { title: "Vibration Motor · Actuator Control", path: "/vibration-motor", height: 90 },
+      { title: "Ball Mill 1 · Actuator Control", path: "/ball-mill-1", height: 90 },
+
+      { title: "Ball Mill 2 · Actuator Control", path: "/ball-mill-2", height: 90 },
+      { title: "Master Switch · All 13 Relays", path: "/saudi-master.html", height: 190 },
+      { title: "Kiln Temp Monitor · Baseline & PID", path: "/saudi-kiln-monitor.html", height: 240 },
+
+      { title: "Gypsum · Reading", path: "/gypsum/reading", height: 135 },
+      { title: "Gypsum · Dispense", path: "/gypsum/dispense", height: 135 },
+      { title: "Clay · Reading", path: "/clay/reading", height: 135 },
+
+      { title: "Clay · Dispense", path: "/clay/dispense", height: 135 },
+      { title: "Iron Ore · Reading", path: "/iron_ore/reading", height: 135 },
+      { title: "Iron Ore · Dispense", path: "/iron_ore/dispense", height: 135 },
+
+      { title: "Sand · Reading", path: "/sand/reading", height: 135 },
+      { title: "Sand · Dispense", path: "/sand/dispense", height: 135 },
+      { title: "DT Event Monitor · Live Log", path: "/saudi-dt-events.html", height: 260 },
+      { title: "Live Overview · Full Telemetry", path: "/saudi-overview.html", height: 320 },
+    ];
+
+    const grid = document.getElementById("grid");
+
+    grid.innerHTML = WIDGETS.map((w, idx) => {
+      const fullUrl = `${origin}${w.path}`;
+      return `
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">${w.title}</span>
+            <div class="panel-actions">
+              <button class="mini-btn" data-copy="${fullUrl}" id="copy-${idx}">Copy URL</button>
+              <a class="mini-btn" href="${fullUrl}" target="_blank">Open</a>
+            </div>
+          </div>
+          <div class="frame-wrap">
+            <iframe src="${w.path}" style="height:${w.height}px;" loading="lazy"></iframe>
+          </div>
+          <div class="url-bar" title="Click to copy ${fullUrl}" data-copy="${fullUrl}">${fullUrl}</div>
+        </div>
+      `;
+    }).join("");
+
+    document.querySelectorAll("[data-copy]").forEach((el) => {
+      el.addEventListener("click", async () => {
+        const url = el.dataset.copy;
+        try {
+          await navigator.clipboard.writeText(url);
+          const btn = el.classList.contains("mini-btn") ? el : el.parentElement.querySelector("[data-copy]");
+          if (btn) {
+            const old = btn.textContent;
+            btn.textContent = "Copied!";
+            btn.classList.add("copied");
+            setTimeout(() => {
+              btn.textContent = old;
+              btn.classList.remove("copied");
+            }, 1400);
+          }
+        } catch {}
+      });
+    });
+
+    const toggleBtn = document.getElementById("toggle-bg");
+    toggleBtn.addEventListener("click", () => {
+      document.body.classList.toggle("transparent-mode");
+      toggleBtn.classList.toggle("active");
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: saudi-cement-backend
+    restart: unless-stopped
+    environment:
+      PORT: ${BACKEND_PORT:-4000}
+      MQTT_HOST: ${MQTT_HOST:-localhost}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      OTA_UPDATE_PASSWORD: ${OTA_UPDATE_PASSWORD:-Dts@chennai}
+      HIVEMQ_HOST: ${HIVEMQ_HOST:-}
+      HIVEMQ_PORT: ${HIVEMQ_PORT:-8883}
+      HIVEMQ_USER: ${HIVEMQ_USER:-admin}
+      HIVEMQ_PASSWORD: ${HIVEMQ_PASSWORD:-Admin@321}
+    ports:
+      - "${BACKEND_PORT:-4000}:4000"
+
+  dashboard:
+    build:
+      context: ./dashboard-frontend
+    container_name: saudi-cement-dashboard
+    restart: unless-stopped
+    ports:
+      - "${DASHBOARD_PORT:-5174}:80"
+    depends_on:
+      - backend
+
+  widget:
+    build:
+      context: ./widget-frontend
+    container_name: saudi-cement-widget
+    restart: unless-stopped
+    environment:
+      PORT: 4173
+    ports:
+      - "${WIDGET_PORT:-4173}:4173"

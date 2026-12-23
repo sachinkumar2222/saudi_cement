@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Saudi Cement | Master Switch</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: transparent;
+      color: #eef4fb;
+      font: 14px system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    .card {
+      max-width: 420px;
+      margin: auto;
+      border: 1px solid #45596f;
+      border-radius: 14px;
+      padding: 16px;
+      background: linear-gradient(135deg, #162336, #0f172a);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .title { font-weight: 750; font-size: 16px; letter-spacing: 0.4px; }
+    .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .badge.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+    button {
+      flex: 1;
+      cursor: pointer;
+      border: 0;
+      padding: 12px 16px;
+      color: #ffffff;
+      border-radius: 10px;
+      font-weight: 750;
+      font-size: 13px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    .on { background: #16a34a; }
+    .on:hover:not(:disabled) { background: #15803d; }
+    .off { background: #dc2626; }
+    .off:hover:not(:disabled) { background: #b91c1c; }
+    #msg {
+      margin-top: 12px;
+      font-size: 12px;
+      min-height: 18px;
+      color: #cbd5e1;
+    }
+    .note {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="title">&#9889; MASTER SWITCH</div>
+        <div class="sub">Controls all 13 ESP2 relay actuators simultaneously</div>
+      </div>
+      <span id="count-badge" class="badge">0 / 13 ON</span>
+    </div>
+
+    <div class="actions">
+      <button class="on" id="btn-on">MASTER ON</button>
+      <button class="off" id="btn-off">MASTER OFF</button>
+    </div>
+
+    <div id="msg" role="status">Ready for operator command.</div>
+    <div class="note">Overrides PID auto-control and individual actuator states.</div>
+  </div>
+
+  <script>
+    const base = `${location.protocol}//${location.hostname}:4000`;
+    const ACTUATOR_IDS = [
+      'crusher', 'conveyor_1', 'conveyor_2', 'conveyor_3', 'conveyor_4',
+      'klin', 'klin_heater', 'heat_blower',
+      'preheating_tower_fan', 'preheating_tower_heater',
+      'vibration_motor', 'ball_mill_1', 'ball_mill_2'
+    ];
+
+    const badge = document.getElementById('count-badge');
+    const msg = document.getElementById('msg');
+    const btnOn = document.getElementById('btn-on');
+    const btnOff = document.getElementById('btn-off');
+
+    async function refresh() {
+      try {
+        const r = await fetch(`${base}/api/items`, { cache: 'no-store' });
+        if (!r.ok) throw Error(r.status);
+        const data = await r.json();
+        const activeCount = ACTUATOR_IDS.filter((id) => data[id]?.value === 'on').length;
+        badge.textContent = `${activeCount} / ${ACTUATOR_IDS.length} ON`;
+        badge.className = activeCount > 0 ? 'badge active' : 'badge';
+      } catch {
+        badge.textContent = 'OFFLINE';
+        badge.className = 'badge';
+      }
+    }
+
+    async function sendMaster(command) {
+      btnOn.disabled = true;
+      btnOff.disabled = true;
+      msg.textContent = `Sending MASTER ${command.toUpperCase()}…`;
+      try {
+        const r = await fetch(`${base}/api/actuators/master`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ command }),
+        });
+        if (!r.ok) throw Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        msg.textContent = `Master ${command.toUpperCase()} sent to ${data.publishedCount ?? ACTUATOR_IDS.length} actuators.`;
+        setTimeout(refresh, 400);
+      } catch {
+        msg.textContent = 'Master command failed — check backend.';
+      } finally {
+        btnOn.disabled = false;
+        btnOff.disabled = false;
+      }
+    }
+
+    btnOn.onclick = () => sendMaster('on');
+    btnOff.onclick = () => sendMaster('off');
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

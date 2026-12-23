@@ -1,0 +1,10 @@
+Event name,Item ID,Condition,Expected source,Notes
+Crusher state change,crusher,on/off change,ESP32-2 relay state,Pair with conveyor_2 state to validate grouped operation
+Conveyor 2 state change,conveyor_2,on/off change,ESP32-2 relay state,Not the same event as crusher
+Kiln heats to target,klin_dht_temp,Crosses upward through 35°C,ESP32-2 DHT11,Demo threshold; confirm actual controller behavior
+Kiln falls below target,klin_dht_temp,Crosses downward below 35°C,ESP32-2 DHT11,Add hysteresis in actual controller to avoid chatter
+Kiln heater toggled,klin_heater,on/off change,ESP32-2 relay state,State only; not proof of actual heat
+Kiln motor toggled,klin,on/off change,ESP32-2 relay state,State only; not proof of rotation
+Vibration activity changed,vibration_sensor,Threshold to be calibrated,ESP32-2 piezo reading,No validated numeric alarm threshold yet
+Material weight anomaly,"gypsum,clay,iron_ore,sand",Sensor validity = invalid,ESP32-1 sensor-status telemetry,Requires backend fault-status integration; weight=0 is not validity
+Cooler temperature high,cooler_dht_temp,Threshold to be defined,ESP32-2 DHT11,Cooler fan independent control requires hardware and firmware definition

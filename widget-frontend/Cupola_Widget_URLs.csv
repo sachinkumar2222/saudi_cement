@@ -1,0 +1,55 @@
+Zone,Item ID,Purpose,Cupola use,URL
+Raw materials,gypsum,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=gypsum
+Raw materials,gypsum,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=gypsum
+Raw materials,clay,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=clay
+Raw materials,clay,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=clay
+Raw materials,iron_ore,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=iron_ore
+Raw materials,iron_ore,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=iron_ore
+Raw materials,sand,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=sand
+Raw materials,sand,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=sand
+Kiln,klin_dht_temp,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=klin_dht_temp
+Kiln,klin_dht_temp,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=klin_dht_temp
+Kiln,klin_dht_humidity,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=klin_dht_humidity
+Kiln,klin_dht_humidity,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=klin_dht_humidity
+Cooler,cooler_dht_temp,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=cooler_dht_temp
+Cooler,cooler_dht_temp,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=cooler_dht_temp
+Cooler,cooler_dht_humidity,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=cooler_dht_humidity
+Cooler,cooler_dht_humidity,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=cooler_dht_humidity
+Preheater,preheating_tower_dht_temp,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=preheating_tower_dht_temp
+Preheater,preheating_tower_dht_temp,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=preheating_tower_dht_temp
+Preheater,preheating_tower_dht_humidity,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=preheating_tower_dht_humidity
+Preheater,preheating_tower_dht_humidity,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=preheating_tower_dht_humidity
+Material handling,vibration_sensor,Live value,Camera inline widget,http://10.10.10.208:4173/widget.html?id=vibration_sensor
+Material handling,vibration_sensor,Live value and context,Rich info popup,http://10.10.10.208:4173/richinfo.html?id=vibration_sensor
+Crusher,crusher,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=crusher
+Conveyors,conveyor_1,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=conveyor_1
+Conveyors,conveyor_2,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=conveyor_2
+Conveyors,conveyor_3,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=conveyor_3
+Conveyors,conveyor_4,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=conveyor_4
+Kiln,klin,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=klin
+Kiln,klin_heater,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=klin_heater
+Kiln,heat_blower,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=heat_blower
+Preheater,preheating_tower_fan,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=preheating_tower_fan
+Preheater,preheating_tower_heater,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=preheating_tower_heater
+Feeder,vibration_motor,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=vibration_motor
+Grinding,ball_mill_1,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=ball_mill_1
+Grinding,ball_mill_2,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=ball_mill_2
+Raw materials,lime_stone,Operator-initiated controls,Camera control popup,http://10.10.10.208:4173/control.html?id=lime_stone
+Crusher,crusher + conveyor_2,Both actuators via separate backend requests,Camera grouped control,http://10.10.10.208:4173/saudi-crusher-conveyor.html
+Overview,all items,Live Saudi telemetry and equipment status,Camera dashboard,http://10.10.10.208:4173/saudi-overview.html
+Events,selected actuators + kiln temp,Browser-only activity monitoring,Camera event panel,http://10.10.10.208:4173/saudi-dt-events.html
+Raw materials,gypsum,Dispense target and empty-tray reset,Camera control popup,http://10.10.10.208:4173/dispense.html?id=gypsum
+Raw materials,clay,Dispense target and empty-tray reset,Camera control popup,http://10.10.10.208:4173/dispense.html?id=clay
+Raw materials,iron_ore,Dispense target and empty-tray reset,Camera control popup,http://10.10.10.208:4173/dispense.html?id=iron_ore
+Raw materials,sand,Dispense target and empty-tray reset,Camera control popup,http://10.10.10.208:4173/dispense.html?id=sand
+Raw materials,all materials,All 4 material dispense and reset cards,Camera control panel,http://10.10.10.208:4173/dispense.html
+Plant control,master switch,All 13 relay actuators ON/OFF,Camera master control,http://10.10.10.208:4173/saudi-master.html
+Kiln,kiln monitor,Starting vs after-heater temp and PID resume,Camera kiln panel,http://10.10.10.208:4173/saudi-kiln-monitor.html
+Kiln,kiln zone,Glassmorphic zone card (sensors + motor/heater/blower),Camera zone card,http://10.10.10.208:4173/zone.html?zone=kiln
+Preheater,preheating zone,Glassmorphic zone card (sensors + heater/fan),Camera zone card,http://10.10.10.208:4173/zone.html?zone=preheating
+Cooler,cooler zone,Glassmorphic zone card (temp + humidity),Camera zone card,http://10.10.10.208:4173/zone.html?zone=cooler
+Raw materials,materials zone,Glassmorphic zone card (4 weights + limestone gate),Camera zone card,http://10.10.10.208:4173/zone.html?zone=materials
+Crusher,crusher zone,Glassmorphic zone card (crusher + conveyor 2),Camera zone card,http://10.10.10.208:4173/zone.html?zone=crusher
+Conveyors,conveyors zone,Glassmorphic zone card (conveyors 1-4),Camera zone card,http://10.10.10.208:4173/zone.html?zone=conveyors
+Feeder,feeder zone,Glassmorphic zone card (vibration sensor + motor),Camera zone card,http://10.10.10.208:4173/zone.html?zone=feeder
+Grinding,grinding zone,Glassmorphic zone card (ball mill 1 + 2),Camera zone card,http://10.10.10.208:4173/zone.html?zone=grinding

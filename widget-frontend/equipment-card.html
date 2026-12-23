@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equipment Card</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { display: none; }
+    .container { display: inline-flex; padding: 6px; background: transparent; }
+
+    .card {
+      width: 310px;
+      border-radius: 18px;
+      padding: 12px 14px;
+      color: #ffffff;
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      background: rgba(15, 23, 42, 0.42);
+      border: 1.5px solid var(--card-border, rgba(251, 146, 60, 0.55));
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      user-select: none;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .card-icon { font-size: 20px; line-height: 1; }
+    .card-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--title-color, #fef3c7);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .sensor-box {
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sensor-label {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent, #fda4af);
+    }
+    .sensor-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    .sensor-value {
+      font-size: 30px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+    .sensor-unit {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent, #fda4af);
+    }
+
+    /* Segmented full-width ON/OFF track matching reference */
+    .pill-track {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(10, 15, 28, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .state-btn {
+      padding: 11px 12px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.68);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.16s ease;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .state-btn:hover:not(:disabled) {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .state-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .state-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .state-btn.on.active {
+      background: #16a34a;
+      border-color: rgba(134, 239, 172, 0.7);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(22, 163, 74, 0.65);
+    }
+
+    .state-btn.off.active {
+      background: #dc2626;
+      border-color: rgba(252, 165, 165, 0.7);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(220, 38, 38, 0.65);
+    }
+
+    /* Hopper-reading style for sensor-only card */
+    .reading-card {
+      width: 270px;
+      border-radius: 18px;
+      padding: 16px;
+      color: #ffffff;
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      background: rgba(194, 65, 12, 0.30);
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.35), inset 0 0 20px rgba(249, 115, 22, 0.2);
+      user-select: none;
+    }
+    .reading-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .reading-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #fdba74;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.7);
+    }
+    .reading-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+    }
+    .reading-value-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    .reading-value {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.8);
+    }
+    .reading-unit {
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0.85;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="root"></div>
+
+  <script>
+    const backendProtocol = window.location.protocol === "https:" ? "https:" : "http:";
+    const websocketProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const API_BASE = `${backendProtocol}//${window.location.hostname}:4000`;
+    const WS_URL = `${websocketProtocol}//${window.location.hostname}:4000/ws`;
+
+    const CARDS = {
+      "crusher": {
+        title: "Crusher",
+        icon: "⚙️",
+        border: "rgba(251, 146, 60, 0.6)",
+        titleColor: "#fef3c7",
+        accent: "#fcd34d",
+        actuator: { id: "crusher", cmds: ["on", "off"] },
+      },
+      "conveyor-1": {
+        title: "Conveyor 1",
+        icon: "🔄",
+        border: "rgba(96, 165, 250, 0.6)",
+        titleColor: "#dbeafe",
+        accent: "#93c5fd",
+        actuator: { id: "conveyor_1", cmds: ["on", "off"] },
+      },
+      "conveyor-2": {
+        title: "Conveyor 2",
+        icon: "🔄",
+        border: "rgba(96, 165, 250, 0.6)",
+        titleColor: "#dbeafe",
+        accent: "#93c5fd",
+        actuator: { id: "conveyor_2", cmds: ["on", "off"] },
+      },
+      "conveyor-3": {
+        title: "Conveyor 3",
+        icon: "🔄",
+        border: "rgba(96, 165, 250, 0.6)",
+        titleColor: "#dbeafe",
+        accent: "#93c5fd",
+        actuator: { id: "conveyor_3", cmds: ["on", "off"] },
+      },
+      "conveyor-4": {
+        title: "Conveyor 4",
+        icon: "🔄",
+        border: "rgba(96, 165, 250, 0.6)",
+        titleColor: "#dbeafe",
+        accent: "#93c5fd",
+        actuator: { id: "conveyor_4", cmds: ["on", "off"] },
+      },
+      "vibration-sensor": {
+        title: "Vibration Sensor",
+        icon: "📳",
+        border: "rgba(251, 113, 133, 0.6)",
+        titleColor: "#ffe4e6",
+        accent: "#fda4af",
+        sensor: { id: "vibration_sensor", label: "Vibration", unit: "m/s²", decimals: 2 },
+      },
+      "vibration-motor": {
+        title: "Vibration Motor",
+        icon: "⚙️",
+        border: "rgba(251, 113, 133, 0.6)",
+        titleColor: "#ffe4e6",
+        accent: "#fda4af",
+        actuator: { id: "vibration_motor", cmds: ["on", "off"] },
+      },
+      "ball-mill-1": {
+        title: "Ball Mill 1",
+        icon: "🏭",
+        border: "rgba(45, 212, 191, 0.6)",
+        titleColor: "#ccfbf1",
+        accent: "#5eead4",
+        actuator: { id: "ball_mill_1", cmds: ["on", "off"] },
+      },
+      "ball-mill-2": {
+        title: "Ball Mill 2",
+        icon: "🏭",
+        border: "rgba(45, 212, 191, 0.6)",
+        titleColor: "#ccfbf1",
+        accent: "#5eead4",
+        actuator: { id: "ball_mill_2", cmds: ["on", "off"] },
+      },
+      "limestone": {
+        title: "Limestone Gate",
+        icon: "🪨",
+        border: "rgba(52, 211, 153, 0.6)",
+        titleColor: "#d1fae5",
+        accent: "#6ee7b7",
+        actuator: { id: "lime_stone", cmds: ["open", "close"] },
+      },
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const pathKey = window.location.pathname.replace(/^\/+/, "").replace(/\.html$/, "").toLowerCase();
+    const cardKey = (params.get("id") || pathKey).toLowerCase().replace(/_/g, "-");
+    const cfg = CARDS[cardKey];
+    const root = document.getElementById("root");
+
+    if (!cfg) {
+      root.innerHTML = `<div class="card"><div class="card-header"><span class="card-title">Unknown Card</span></div></div>`;
+    } else {
+      document.title = `${cfg.title} Card`;
+
+      const sensorHtml = cfg.sensor ? `
+        <div class="sensor-box">
+          <span class="sensor-label">${cfg.sensor.label}</span>
+          <div class="sensor-value-row">
+            <span class="sensor-value" id="val-sensor">--</span>
+            <span class="sensor-unit">${cfg.sensor.unit}</span>
+          </div>
+        </div>
+      ` : "";
+
+      let actuatorHtml = "";
+      let c0 = "on", c1 = "off";
+      if (cfg.actuator) {
+        [c0, c1] = cfg.actuator.cmds;
+        actuatorHtml = `
+          <div class="pill-track">
+            <button class="state-btn on" id="btn-0">${c0.toUpperCase()}</button>
+            <button class="state-btn off active" id="btn-1">${c1.toUpperCase()}</button>
+          </div>
+        `;
+      }
+
+      if (cfg.sensor && !cfg.actuator) {
+        root.innerHTML = `
+          <div class="reading-card">
+            <div class="reading-header">
+              <span class="reading-title">${cfg.title}</span>
+            </div>
+            <div class="reading-value-row">
+              <span class="reading-value" id="val-sensor">--</span>
+              <span class="reading-unit">${cfg.sensor.unit}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        root.innerHTML = `
+          <div class="card" style="--card-border:${cfg.border};--title-color:${cfg.titleColor};--accent:${cfg.accent};padding:8px 10px;">
+            ${sensorHtml}
+            ${actuatorHtml}
+          </div>
+        `;
+      }
+
+      const b0 = document.getElementById("btn-0");
+      const b1 = document.getElementById("btn-1");
+      const sensorEl = document.getElementById("val-sensor");
+      const watched = [
+        ...(cfg.actuator ? [cfg.actuator.id] : []),
+        ...(cfg.sensor ? [cfg.sensor.id] : []),
+      ];
+
+      function updateSensor(val) {
+        if (!sensorEl) return;
+        if (val === null || val === undefined) { sensorEl.textContent = "--"; return; }
+        const num = Number(val);
+        sensorEl.textContent = isNaN(num) ? val : (Number.isInteger(num) ? num : num.toFixed(cfg.sensor.decimals));
+      }
+
+      function updateActuatorUI(state) {
+        if (!b0 || !b1) return;
+        const isOn = state === c0;
+        b0.classList.toggle("active", isOn);
+        b1.classList.toggle("active", !isOn);
+        b0.disabled = false;
+        b1.disabled = false;
+      }
+
+      async function sendCmd(cmd) {
+        if (!cfg.actuator) return;
+        b0.disabled = true;
+        b1.disabled = true;
+        try {
+          const res = await fetch(`${API_BASE}/api/item/${cfg.actuator.id}/action`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ command: cmd }),
+          });
+          if (!res.ok) throw new Error("Failed");
+          updateActuatorUI(cmd);
+        } catch (err) {
+          console.error("Failed to send command:", err);
+        } finally {
+          b0.disabled = false;
+          b1.disabled = false;
+        }
+      }
+
+      if (b0 && b1) {
+        b0.addEventListener("click", () => sendCmd(c0));
+        b1.addEventListener("click", () => sendCmd(c1));
+      }
+
+      function handleUpdate(id, val) {
+        if (cfg.sensor && id === cfg.sensor.id) updateSensor(val);
+        else if (cfg.actuator && id === cfg.actuator.id) updateActuatorUI(val);
+      }
+
+      async function fetchInitial() {
+        for (const id of watched) {
+          try {
+            const res = await fetch(`${API_BASE}/api/item/${id}`);
+            if (res.ok) {
+              const data = await res.json();
+              handleUpdate(id, data.value);
+            }
+          } catch {}
+        }
+      }
+      fetchInitial();
+
+      function connectSocket() {
+        const ws = new WebSocket(WS_URL);
+        ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", items: watched }));
+        ws.onmessage = (e) => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (msg.type === "update" && watched.includes(msg.item_id)) {
+              handleUpdate(msg.item_id, msg.value);
+            }
+          } catch {}
+        };
+        ws.onclose = () => setTimeout(connectSocket, 2000);
+        ws.onerror = () => ws.close();
+      }
+      connectSocket();
+    }
+  </script>
+</body>
+</html>

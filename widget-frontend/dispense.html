@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<!--
+  Material Dispensing & Empty-Tray Reset Widget for Cupola Integration
+  Usage:
+    dispense.html?id=gypsum   (single material hopper card)
+    dispense.html             (all 4 dispensable materials: gypsum, clay, iron_ore, sand)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Material Dispense Widget</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 8px;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      max-width: 920px;
+    }
+    .card {
+      background: rgba(18, 24, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 6px;
+    }
+    .title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #cbd5e1;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+    .live {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .live small {
+      font-size: 12px;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-left: 3px;
+    }
+    label {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    input[type="number"] {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .btn-dispense {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn-dispense:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-reset {
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .btn-reset:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+    .msg {
+      min-height: 16px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .msg.ok { color: #4ade80; }
+    .msg.err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="grid" id="grid"></div>
+
+  <script src="js/ws-client.js"></script>
+  <script>
+    const backendProtocol = window.location.protocol === "https:" ? "https:" : "http:";
+    const websocketProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const API_BASE = `${backendProtocol}//${window.location.hostname}:4000`;
+    const WS_URL   = `${websocketProtocol}//${window.location.hostname}:4000/ws`;
+
+    const ALL_MATERIALS = [
+      { id: "gypsum", label: "Gypsum" },
+      { id: "clay", label: "Clay" },
+      { id: "iron_ore", label: "Iron Ore" },
+      { id: "sand", label: "Sand" },
+    ];
+
+    const params = new URLSearchParams(window.location.search);
+    const singleId = params.get("id");
+    const list = singleId
+      ? ALL_MATERIALS.filter((m) => m.id === singleId)
+      : ALL_MATERIALS;
+
+    const grid = document.getElementById("grid");
+
+    if (list.length === 0) {
+      grid.innerHTML = `<div class="card"><div class="title">Unknown material: ${singleId}</div></div>`;
+    } else {
+      grid.innerHTML = list.map((m) => `
+        <div class="card" id="card-${m.id}">
+          <div class="header">
+            <span class="title">${m.label}</span>
+            <span class="badge">ESP1</span>
+          </div>
+          <div class="live"><span id="val-${m.id}">--</span><small id="unit-${m.id}">g</small></div>
+          <label for="target-${m.id}">Target Weight (g)</label>
+          <input id="target-${m.id}" type="number" value="10" min="0" step="1" />
+          <button class="btn btn-dispense" id="btn-dispense-${m.id}">&#10148; Dispense ${m.label}</button>
+          <button class="btn btn-reset" id="btn-reset-${m.id}">&#8635; Reset Empty Tray</button>
+          <div class="msg" id="msg-${m.id}" role="status"></div>
+        </div>
+      `).join("");
+
+      list.forEach((m) => {
+        const valEl = document.getElementById(`val-${m.id}`);
+        const unitEl = document.getElementById(`unit-${m.id}`);
+        const targetEl = document.getElementById(`target-${m.id}`);
+        const btnDispense = document.getElementById(`btn-dispense-${m.id}`);
+        const btnReset = document.getElementById(`btn-reset-${m.id}`);
+        const msgEl = document.getElementById(`msg-${m.id}`);
+
+        function renderValue(value, unit) {
+          let shown = value === null || value === undefined ? "--" : value;
+          if (typeof shown === "number") {
+            if (shown < 0) shown = 0;
+            shown = shown.toFixed(1);
+          }
+          valEl.textContent = shown;
+          if (unit) unitEl.textContent = unit;
+        }
+
+        function setBusy(busy) {
+          btnDispense.disabled = busy;
+          btnReset.disabled = busy;
+        }
+
+        btnDispense.addEventListener("click", async () => {
+          setBusy(true);
+          msgEl.className = "msg";
+          msgEl.textContent = "Sending target…";
+          try {
+            const res = await fetch(`${API_BASE}/api/item/${m.id}/target`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ target: Number(targetEl.value) }),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            msgEl.className = "msg ok";
+            msgEl.textContent = `Target ${Number(targetEl.value)} g sent`;
+          } catch (err) {
+            msgEl.className = "msg err";
+            msgEl.textContent = "Failed to send target";
+          } finally {
+            setBusy(false);
+          }
+        });
+
+        btnReset.addEventListener("click", async () => {
+          const ok = window.confirm(
+            `Reset ${m.label} to zero?\n\nConfirm the collection tray is EMPTY, stationary, and its dispensing gate is CLOSED.`
+          );
+          if (!ok) return;
+
+          setBusy(true);
+          msgEl.className = "msg";
+          msgEl.textContent = "Sending reset…";
+          try {
+            const res = await fetch(`${API_BASE}/api/item/${m.id}/empty-tray`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ empty_confirmed: true }),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            msgEl.className = "msg ok";
+            msgEl.textContent = "Empty-tray reset sent";
+          } catch (err) {
+            msgEl.className = "msg err";
+            msgEl.textContent = "Reset request failed";
+          } finally {
+            setBusy(false);
+          }
+        });
+
+        fetch(`${API_BASE}/api/item/${m.id}`, { cache: "no-store" })
+          .then((r) => r.json())
+          .then((d) => renderValue(d.value, d.unit))
+          .catch(() => {});
+
+        connectWidgetSocket(WS_URL, m.id, (d) => renderValue(d.value, d.unit));
+      });
+    }
+  </script>
+</body>
+</html>

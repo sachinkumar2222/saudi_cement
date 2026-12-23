@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Saudi Cement | Kiln Temperature Monitor</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: transparent;
+      color: #eef4fb;
+      font: 13px system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    .card {
+      max-width: 520px;
+      margin: auto;
+      background: rgba(18, 24, 38, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .title { font-size: 15px; font-weight: 750; }
+    .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .btn-reset {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-reset:hover:not(:disabled) { background: rgba(59, 130, 246, 0.3); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .box {
+      background: #1b2838;
+      border: 1px solid #33475e;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .box small {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    .box strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 750;
+    }
+    .box span {
+      display: block;
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .gain-pos { color: #4ade80; }
+    .gain-neg { color: #f87171; }
+    .pid-section {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pid-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .btn-pid {
+      background: #2563eb;
+      color: #ffffff;
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-pid:hover:not(:disabled) { background: #1d4ed8; }
+    .footer-note {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #94a3b8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="title">&#127777; Kiln Temperature Monitor</div>
+        <div class="sub">Starting vs After Heater • Auto PID Target 35°C</div>
+      </div>
+      <button class="btn-reset" id="btn-reset">&#8634; Reset Baseline</button>
+    </div>
+
+    <div class="grid">
+      <div class="box">
+        <small>Starting Temp</small>
+        <strong id="start-temp">--</strong>
+        <span id="start-ts">Waiting for heater ON…</span>
+      </div>
+      <div class="box">
+        <small>After Heater</small>
+        <strong id="after-temp">--</strong>
+        <span id="after-status">Heater not active</span>
+      </div>
+      <div class="box">
+        <small>Temp Gain (ΔT)</small>
+        <strong id="delta-temp">--</strong>
+        <span id="delta-status">Awaiting data</span>
+      </div>
+    </div>
+
+    <div class="pid-section" id="pid-section" style="display: none;"></div>
+    <div class="footer-note" id="footer-note">Polling live kiln telemetry…</div>
+  </div>
+
+  <script>
+    const base = `${location.protocol}//${location.hostname}:4000`;
+
+    async function resumeAuto(id) {
+      try {
+        await fetch(`${base}/api/item/${id}/resume-auto`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        refresh();
+      } catch {}
+    }
+
+    async function refresh() {
+      try {
+        const r = await fetch(`${base}/api/refresh`, { cache: 'no-store' });
+        if (!r.ok) throw Error(r.status);
+        const data = await r.json();
+        const kt = data.kilnTemperature || {};
+        const items = data.items || {};
+
+        const hasStart = kt.startingTemp !== null && kt.startingTemp !== undefined;
+        const hasAfter = kt.afterHeaterTemp !== null && kt.afterHeaterTemp !== undefined;
+
+        document.getElementById('start-temp').textContent = hasStart ? `${Number(kt.startingTemp).toFixed(1)}°C` : '--';
+        document.getElementById('start-ts').textContent = kt.startingTs
+          ? `Captured at ${new Date(kt.startingTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+          : 'Waiting for heater ON…';
+
+        document.getElementById('after-temp').textContent = hasAfter ? `${Number(kt.afterHeaterTemp).toFixed(1)}°C` : '--';
+        document.getElementById('after-status').textContent = hasAfter ? 'Live reading' : 'Heater not active';
+
+        const deltaEl = document.getElementById('delta-temp');
+        const deltaStatusEl = document.getElementById('delta-status');
+        if (hasStart && hasAfter) {
+          const delta = Number(kt.afterHeaterTemp) - Number(kt.startingTemp);
+          deltaEl.textContent = `${delta > 0 ? '+' : ''}${delta.toFixed(1)}°C`;
+          deltaEl.className = delta > 0 ? 'gain-pos' : delta < 0 ? 'gain-neg' : '';
+          deltaStatusEl.textContent = delta > 0 ? 'Kiln heating up' : delta < 0 ? 'Cooling down' : 'No change';
+        } else {
+          deltaEl.textContent = '--';
+          deltaEl.className = '';
+          deltaStatusEl.textContent = 'Awaiting data';
+        }
+
+        const pidRows = [];
+        for (const [id, label] of [['klin', 'Kiln Motor'], ['klin_heater', 'Kiln Heater']]) {
+          const ov = items[`${id}_manual_override`];
+          const isOverride = ov?.value === true || ov?.value === 'true';
+          if (isOverride) {
+            pidRows.push(`
+              <div class="pid-row">
+                <span>&#128274; ${label}: Manual Override (PID Paused)</span>
+                <button class="btn-pid" onclick="resumeAuto('${id}')">Resume Auto PID</button>
+              </div>
+            `);
+          }
+        }
+        const pidSec = document.getElementById('pid-section');
+        pidSec.style.display = pidRows.length ? 'flex' : 'none';
+        pidSec.innerHTML = pidRows.join('');
+
+        document.getElementById('footer-note').textContent = hasStart
+          ? 'Live kiln temperature tracking active'
+          : 'Turn ON the Kiln Heater to capture starting baseline automatically';
+      } catch {
+        document.getElementById('footer-note').textContent = 'Backend offline / unavailable';
+      }
+    }
+
+    document.getElementById('btn-reset').onclick = async () => {
+      try {
+        await fetch(`${base}/api/klin-temperature/reset`, { method: 'POST' });
+        refresh();
+      } catch {}
+    };
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

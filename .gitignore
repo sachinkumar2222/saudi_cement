@@ -1,0 +1,51 @@
+# Private configuration
+.env
+.env.*
+!.env.example
+
+**/saudi_secrets.h
+**/saudi_esp2_secrets.h
+**/saudi_hivemq_config.h
+
+# Build and temporary files
+node_modules/
+dist/
+build/
+*.bin
+*.elf
+*.log
+*.bak
+
+# Application dependencies
+**/node_modules/
+**/dist/
+**/build/
+**/.vite/
+**/coverage/
+
+# Local configuration
+**/.env
+**/.env.*
+!**/.env.example
+**/*secrets*
+**/*credentials*
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local runtime data
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.pid
+
+# Editor and backup files
+.vscode/
+.idea/
+*.backup
+*.swp
+.DS_Store

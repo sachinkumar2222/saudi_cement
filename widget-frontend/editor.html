@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cement Plant — Visual Card & Component Editor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    :root {
+      --bg-dark: #080c16;
+      --panel-bg: #0f172a;
+      --card-surface: #1e293b;
+      --border-color: #334155;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --accent-blue: #3b82f6;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      height: 62px;
+      background: #090e1a;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #60a5fa;
+      letter-spacing: -0.01em;
+    }
+    .brand-tag {
+      font-size: 11px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-weight: 700;
+    }
+
+    .card-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.7);
+      padding: 4px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+    .card-select-label {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    select.card-dropdown {
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid #475569;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+    select.card-dropdown:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .btn-secondary {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+    }
+    .btn-secondary:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+    .btn-save {
+      background: #10b981;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+    }
+    .btn-save:hover {
+      background: #059669;
+      transform: translateY(-1px);
+    }
+
+    /* Main App Layout */
+    .app-main {
+      flex: 1;
+      display: flex;
+      height: calc(100vh - 62px);
+      overflow: hidden;
+    }
+
+    /* Left Panel: Preview Canvas */
+    .preview-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #030712;
+      border-right: 1px solid var(--border-color);
+      position: relative;
+    }
+    .preview-toolbar {
+      height: 48px;
+      background: #0c1222;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      font-size: 13px;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .toolbar-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .bg-toggle-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-color);
+      color: #cbd5e1;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bg-toggle-btn.active {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border-color: #60a5fa;
+    }
+    .direct-url-pill {
+      font-family: monospace;
+      font-size: 12px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .canvas-viewport {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      transition: background 0.3s ease;
+      background-size: cover;
+      background-position: center;
+    }
+    .canvas-viewport.bg-camera {
+      background: linear-gradient(rgba(10, 15, 30, 0.72), rgba(10, 15, 30, 0.85)),
+                  radial-gradient(ellipse at 30% 40%, #1e293b, #090e1a),
+                  repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 20px);
+    }
+    .canvas-viewport.bg-grid {
+      background-color: #080c16;
+      background-image: linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .canvas-viewport.bg-dark {
+      background: #020617;
+    }
+
+    .iframe-wrapper {
+      position: relative;
+      display: inline-flex;
+      border: 1.5px dashed rgba(59, 130, 246, 0.45);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.4);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+    }
+    iframe#card-preview-frame {
+      border: none;
+      background: transparent;
+      overflow: visible;
+      width: 420px;
+      height: 440px;
+      transition: width 0.15s ease;
+    }
+
+    /* Right Panel: Controls Inspector */
+    .controls-panel {
+      width: 500px;
+      background: var(--panel-bg);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border-color);
+    }
+
+    /* Tab Switcher Bar */
+    .tab-bar {
+      display: flex;
+      background: #090e1a;
+      border-bottom: 1px solid var(--border-color);
+      padding: 6px 12px 0 12px;
+      gap: 6px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #94a3b8;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .tab-btn.active {
+      color: #ffffff;
+      background: var(--panel-bg);
+      border-color: var(--border-color);
+      box-shadow: 0 -2px 0 #3b82f6 inset;
+    }
+
+    /* Tab Content Area */
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tab-content::-webkit-scrollbar {
+      width: 6px;
+    }
+    .tab-content::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* Component Group Card */
+    .group-card {
+      background: var(--card-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .group-header {
+      padding: 12px 16px;
+      background: #111e38;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .group-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .group-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .group-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Single Property Control Row */
+    .prop-row {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .prop-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .prop-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .prop-val-display {
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 800;
+      background: #090e1a;
+      border: 1px solid #475569;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #38bdf8;
+    }
+
+    .slider-control-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-step {
+      width: 32px;
+      height: 32px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #ffffff;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 900;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .btn-step:hover {
+      background: var(--accent-blue);
+      border-color: #60a5fa;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: #3b82f6;
+      cursor: pointer;
+      height: 6px;
+    }
+
+    /* Text Inputs for Content editing */
+    .text-input-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .text-input-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    input.text-field {
+      background: #090e1a;
+      border: 1px solid #475569;
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input.text-field:focus {
+      border-color: var(--accent-blue);
+    }
+
+    /* Live Simulator Controls */
+    .sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #090e1a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      gap: 12px;
+    }
+    .sim-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sim-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .sim-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .sim-input-box {
+      width: 100px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #38bdf8;
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 7px;
+      text-align: right;
+    }
+    .sim-toggle-btn {
+      padding: 6px 16px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sim-toggle-btn.active-on {
+      background: #16a34a;
+      border-color: #4ade80;
+    }
+    .sim-toggle-btn.active-off {
+      background: #dc2626;
+      border-color: #f87171;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #10b981;
+      color: #ffffff;
+      padding: 11px 24px;
+      border-radius: 9999px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="brand">
+      <span>🎨</span>
+      <span>Card Visual Styler</span>
+      <span class="brand-tag">v2.0</span>
+    </div>
+
+    <!-- Card Selector Dropdown -->
+    <div class="card-select-wrap">
+      <span class="card-select-label">Active Card:</span>
+      <select id="card-select" class="card-dropdown">
+        <optgroup label="🏭 ESP-2 Plant Zone Cards">
+          <option value="cooler">❄️ Cooler Zone (/cooler/editor)</option>
+          <option value="preheating">🗼 Preheating Tower (/preheating-tower/editor)</option>
+          <option value="kiln">🔥 Kiln (Cline) Zone (/kiln/editor)</option>
+        </optgroup>
+        <optgroup label="📊 Telemetry & Load Cards (widget.html)">
+          <option value="telemetry_iron_ore">🪨 Iron Ore Telemetry (/iron_ore/editor)</option>
+          <option value="telemetry_gypsum">🧱 Gypsum Telemetry (/gypsum/editor)</option>
+          <option value="telemetry_clay">🏺 Clay Telemetry (/clay/editor)</option>
+          <option value="telemetry_sand">⏳ Sand Telemetry (/sand/editor)</option>
+          <option value="telemetry_vibration">⚡ Vibration Sensor Telemetry</option>
+          <option value="telemetry_kiln_temp">🔥 Kiln Temperature</option>
+          <option value="telemetry_cooler_temp">❄️ Cooler Temperature</option>
+          <option value="telemetry_preheat_temp">🗼 Preheating Tower Temp</option>
+        </optgroup>
+        <optgroup label="🎯 Hopper Dispense Controllers (hopper-control.html)">
+          <option value="ctrl_dispense_iron_ore">🪨 Iron Ore Dispenser (/dispense/iron_ore/editor)</option>
+          <option value="ctrl_dispense_gypsum">🧱 Gypsum Dispenser (/dispense/gypsum/editor)</option>
+          <option value="ctrl_dispense_clay">🏺 Clay Dispenser (/dispense/clay/editor)</option>
+          <option value="ctrl_dispense_sand">⏳ Sand Dispenser (/dispense/sand/editor)</option>
+        </optgroup>
+        <optgroup label="🕹️ Actuator Power Controllers (control.html)">
+          <option value="ctrl_crusher">⚙️ Crusher Controller (/crusher/editor)</option>
+          <option value="ctrl_conveyor_1">🔄 Conveyor 1 Controller</option>
+          <option value="ctrl_conveyor_2">🔄 Conveyor 2 Controller</option>
+          <option value="ctrl_conveyor_3">🔄 Conveyor 3 Controller</option>
+          <option value="ctrl_conveyor_4">🔄 Conveyor 4 Controller</option>
+          <option value="ctrl_klin">🔥 Kiln Motor Controller</option>
+          <option value="ctrl_klin_heater">♨️ Kiln Heater Controller</option>
+          <option value="ctrl_heat_blower">💨 Heat Blower Controller</option>
+          <option value="ctrl_tower_fan">🌀 Tower Fan Controller</option>
+          <option value="ctrl_tower_heater">🔥 Tower Heater Controller</option>
+          <option value="ctrl_vibration_motor">📳 Vibration Motor Controller</option>
+          <option value="ctrl_ball_mill_1">⚪ Ball Mill 1 Controller</option>
+          <option value="ctrl_ball_mill_2">⚪ Ball Mill 2 Controller</option>
+          <option value="ctrl_limestone">🚪 Limestone Gate Controller</option>
+        </optgroup>
+        <optgroup label="⚖️ Hopper Reading Cards (hopper-reading.html)">
+          <option value="hopper_gypsum">⚖️ Gypsum Hopper Reading</option>
+          <option value="hopper_clay">⚖️ Clay Hopper Reading</option>
+          <option value="hopper_sand">⚖️ Sand Hopper Reading</option>
+          <option value="hopper_iron_ore">⚖️ Iron Ore Hopper Reading</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <!-- Actions -->
+    <div class="top-actions">
+      <button class="btn btn-secondary" id="btn-reset">↺ Reset</button>
+      <button class="btn btn-secondary" id="btn-copy-css">📋 Copy CSS</button>
+      <button class="btn btn-save" id="btn-save">💾 Save to Server</button>
+    </div>
+  </header>
+
+  <!-- Main View -->
+  <div class="app-main">
+
+    <!-- Left: Preview Canvas -->
+    <div class="preview-panel">
+      <div class="preview-toolbar">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Backdrop:</span>
+          <button class="bg-toggle-btn active" data-bg="camera">🎥 Camera Backdrop</button>
+          <button class="bg-toggle-btn" data-bg="grid">⬛ Dark Grid</button>
+          <button class="bg-toggle-btn" data-bg="dark">⚫ Solid Dark</button>
+        </div>
+        <div class="toolbar-group">
+          <div class="direct-url-pill" id="direct-url-display">
+            <span>🔗 URL:</span>
+            <span id="direct-url-text">/cooler/editor</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-viewport bg-camera" id="canvas-viewport">
+        <div class="iframe-wrapper">
+          <iframe id="card-preview-frame" src="/cooler.html"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Controls Inspector -->
+    <div class="controls-panel">
+      
+      <!-- Tab Header Buttons -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="tab-sizes">📐 Sizes & Spacing</button>
+        <button class="tab-btn" data-tab="tab-texts">✏️ Texts & Labels</button>
+        <button class="tab-btn" data-tab="tab-simulator">🧪 Live Reading Simulator</button>
+      </div>
+
+      <!-- Tab Content Area -->
+      <div class="tab-content">
+
+        <!-- TAB 1: SIZES & SPACING -->
+        <div class="tab-pane active" id="tab-sizes">
+          
+          <!-- Card Container -->
+          <div class="group-card">
+            <div class="group-header">
+              <span class="group-title">🗂️ Overall Card Dimensions</span>
+              <span class="group-badge">Container</span>
+            </div>
+            <div class="group-body">
+              <div class="prop-row" id="ctrl-cardWidth"></div>
+              <div class="prop-row" id="ctrl-cardPaddingY"></div>
+              <div class="prop-row" id="ctrl-cardPaddingX"></div>
+              <div class="prop-row" id="ctrl-cardRadius"></div>
+              <div class="prop-row" id="ctrl-cardGap"></div>
+            </div>
+          </div>
+
+          <!-- Card Header & Title -->
+          <div class="group-card">
+            <div class="group-header">
+              <span class="group-title">🏷️ Header & Title</span>
+              <span class="group-badge">Header</span>
+            </div>
+            <div class="group-body">
+              <div class="prop-row" id="ctrl-titleFontSize"></div>
+              <div class="prop-row" id="ctrl-iconFontSize"></div>
+              <div class="prop-row" id="ctrl-headerPaddingBottom"></div>
+            </div>
+          </div>
+
+          <!-- Sensor Boxes & Values -->
+          <div class="group-card">
+            <div class="group-header">
+              <span class="group-title">🌡️ Sensor Values & Labels</span>
+              <span class="group-badge">Sensors</span>
+            </div>
+            <div class="group-body">
+              <div class="prop-row" id="ctrl-sensorLabelFontSize"></div>
+              <div class="prop-row" id="ctrl-sensorValueFontSize"></div>
+              <div class="prop-row" id="ctrl-sensorUnitFontSize"></div>
+              <div class="prop-row" id="ctrl-sensorBoxPaddingY"></div>
+              <div class="prop-row" id="ctrl-sensorBoxPaddingX"></div>
+              <div class="prop-row" id="ctrl-sensorBoxRadius"></div>
+            </div>
+          </div>
+
+          <!-- Controls & Buttons -->
+          <div class="group-card" id="group-actuators">
+            <div class="group-header">
+              <span class="group-title">🕹️ Actuators & Buttons</span>
+              <span class="group-badge">Controls</span>
+            </div>
+            <div class="group-body">
+              <div class="prop-row" id="ctrl-controlNameFontSize"></div>
+              <div class="prop-row" id="ctrl-controlPaddingY"></div>
+              <div class="prop-row" id="ctrl-controlPaddingX"></div>
+              <div class="prop-row" id="ctrl-controlGap"></div>
+              <div class="prop-row" id="ctrl-controlRadius"></div>
+              <div class="prop-row" id="ctrl-btnFontSize"></div>
+              <div class="prop-row" id="ctrl-btnPaddingY"></div>
+              <div class="prop-row" id="ctrl-btnPaddingX"></div>
+              <div class="prop-row" id="ctrl-btnRadius"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- TAB 2: TEXTS & LABELS -->
+        <div class="tab-pane" id="tab-texts">
+          
+          <div class="group-card">
+            <div class="group-header">
+              <span class="group-title">📝 Card Texts & Headings</span>
+              <span class="group-badge">Text</span>
+            </div>
+            <div class="group-body">
+              <div class="text-input-wrap">
+                <span class="text-input-label">Card Header Title:</span>
+                <input type="text" class="text-field" id="text-title" placeholder="e.g. COOLER ZONE" />
+              </div>
+
+              <div class="text-input-wrap">
+                <span class="text-input-label">Header Icon (Emoji / Symbol):</span>
+                <input type="text" class="text-field" id="text-icon" placeholder="e.g. ❄️ or 🔥 or 🗼" />
+              </div>
+
+              <div class="text-input-wrap">
+                <span class="text-input-label">Sensor 1 Label:</span>
+                <input type="text" class="text-field" id="text-sensor1" placeholder="e.g. Temperature" />
+              </div>
+
+              <div class="text-input-wrap">
+                <span class="text-input-label">Sensor 2 Label:</span>
+                <input type="text" class="text-field" id="text-sensor2" placeholder="e.g. Humidity" />
+              </div>
+
+              <div class="text-input-wrap" id="wrap-ctrl1">
+                <span class="text-input-label">Device 1 Name:</span>
+                <input type="text" class="text-field" id="text-ctrl1" placeholder="e.g. Heat Blower / Kiln Motor / Heater" />
+              </div>
+
+              <div class="text-input-wrap" id="wrap-ctrl2">
+                <span class="text-input-label">Device 2 Name:</span>
+                <input type="text" class="text-field" id="text-ctrl2" placeholder="e.g. Fan / Kiln Heater" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- TAB 3: LIVE READING SIMULATOR -->
+        <div class="tab-pane" id="tab-simulator">
+          <div class="group-card">
+            <div class="group-header">
+              <span class="group-title">🧪 Live Sensor Readings Simulator</span>
+              <span class="group-badge">Simulate</span>
+            </div>
+            <div class="group-body">
+              
+              <!-- Sim Temp -->
+              <div class="sim-row" id="sim-row-temp">
+                <div class="sim-info">
+                  <span class="sim-name">Temperature Reading (°C)</span>
+                  <span class="sim-desc">Test how small/large numbers fit</span>
+                </div>
+                <input type="number" step="0.1" class="sim-input-box" id="sim-temp-input" value="24.5" />
+              </div>
+
+              <!-- Sim Humidity -->
+              <div class="sim-row" id="sim-row-hum">
+                <div class="sim-info">
+                  <span class="sim-name">Humidity Reading (%)</span>
+                  <span class="sim-desc">Test humidity display</span>
+                </div>
+                <input type="number" step="1" class="sim-input-box" id="sim-hum-input" value="31" />
+              </div>
+
+              <!-- Sim Weight (For Hoppers) -->
+              <div class="sim-row" id="sim-row-weight" style="display: none;">
+                <div class="sim-info">
+                  <span class="sim-name">Hopper Weight (g)</span>
+                  <span class="sim-desc">Test load cell reading display</span>
+                </div>
+                <input type="number" step="0.01" class="sim-input-box" id="sim-weight-input" value="1245.50" />
+              </div>
+
+              <!-- Sim Actuator 1 -->
+              <div class="sim-row" id="sim-row-act1">
+                <div class="sim-info">
+                  <span class="sim-name" id="sim-act1-label">Device 1 State</span>
+                  <span class="sim-desc">Toggle ON / OFF highlight</span>
+                </div>
+                <button class="sim-toggle-btn active-off" id="sim-btn-act1" onclick="toggleSimActuator(1)">OFF</button>
+              </div>
+
+              <!-- Sim Actuator 2 -->
+              <div class="sim-row" id="sim-row-act2">
+                <div class="sim-info">
+                  <span class="sim-name" id="sim-act2-label">Device 2 State</span>
+                  <span class="sim-desc">Toggle ON / OFF highlight</span>
+                </div>
+                <button class="sim-toggle-btn active-off" id="sim-btn-act2" onclick="toggleSimActuator(2)">OFF</button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast -->
+  <div id="toast">✅ Styles saved successfully!</div>
+
+  <script>
+    // Config Schema
+    const PROPERTY_DEFS = {
+      cardWidth:           { label: "Card Width", min: 200, max: 480, unit: "px" },
+      cardPaddingY:        { label: "Padding Top/Bottom", min: 4, max: 35, unit: "px" },
+      cardPaddingX:        { label: "Padding Left/Right", min: 4, max: 35, unit: "px" },
+      cardRadius:          { label: "Corner Radius", min: 0, max: 32, unit: "px" },
+      cardGap:             { label: "Vertical Spacing (Gap)", min: 2, max: 28, unit: "px" },
+      titleFontSize:       { label: "Title Font Size", min: 11, max: 36, unit: "px" },
+      iconFontSize:        { label: "Header Icon Size", min: 12, max: 36, unit: "px" },
+      headerPaddingBottom: { label: "Header Bottom Padding", min: 0, max: 24, unit: "px" },
+      sensorLabelFontSize: { label: "Sensor Label Font Size", min: 10, max: 28, unit: "px" },
+      sensorValueFontSize: { label: "Sensor Value Font Size", min: 16, max: 54, unit: "px" },
+      sensorUnitFontSize:  { label: "Sensor Unit Font Size", min: 10, max: 28, unit: "px" },
+      sensorBoxPaddingY:   { label: "Sensor Box Padding Y", min: 2, max: 24, unit: "px" },
+      sensorBoxPaddingX:   { label: "Sensor Box Padding X", min: 4, max: 24, unit: "px" },
+      sensorBoxRadius:     { label: "Sensor Box Radius", min: 0, max: 24, unit: "px" },
+      controlNameFontSize: { label: "Device Name Font Size", min: 12, max: 28, unit: "px" },
+      controlPaddingY:     { label: "Control Row Padding Y", min: 2, max: 20, unit: "px" },
+      controlPaddingX:     { label: "Control Row Padding X", min: 4, max: 24, unit: "px" },
+      controlGap:          { label: "Control Row Gap", min: 2, max: 20, unit: "px" },
+      controlRadius:       { label: "Control Row Radius", min: 0, max: 20, unit: "px" },
+      btnFontSize:         { label: "Button Font Size", min: 10, max: 22, unit: "px" },
+      btnPaddingY:         { label: "Button Padding Y", min: 2, max: 16, unit: "px" },
+      btnPaddingX:         { label: "Button Padding X", min: 4, max: 28, unit: "px" },
+      btnRadius:           { label: "Button Radius", min: 0, max: 20, unit: "px" }
+    };
+
+    const DEFAULT_CONFIGS = {
+      // 🏭 ESP-2 Plant Zone Cards
+      cooler: {
+        cardWidth: 310, cardPaddingY: 13, cardPaddingX: 15, cardRadius: 18, cardGap: 10,
+        titleFontSize: 20, iconFontSize: 20, headerPaddingBottom: 8,
+        sensorLabelFontSize: 18, sensorValueFontSize: 30, sensorUnitFontSize: 17,
+        sensorBoxPaddingY: 8, sensorBoxPaddingX: 10, sensorBoxRadius: 12,
+        controlNameFontSize: 20, controlPaddingY: 8, controlPaddingX: 12, controlGap: 8, controlRadius: 10,
+        btnFontSize: 13, btnPaddingY: 5, btnPaddingX: 13, btnRadius: 8,
+        titleText: "Cooler Zone", iconText: "❄️", sensor1Label: "Temperature", sensor2Label: "Humidity",
+        control1Name: "Heat Blower"
+      },
+      preheating: {
+        cardWidth: 310, cardPaddingY: 13, cardPaddingX: 15, cardRadius: 18, cardGap: 10,
+        titleFontSize: 20, iconFontSize: 20, headerPaddingBottom: 8,
+        sensorLabelFontSize: 18, sensorValueFontSize: 30, sensorUnitFontSize: 17,
+        sensorBoxPaddingY: 8, sensorBoxPaddingX: 10, sensorBoxRadius: 12,
+        controlNameFontSize: 20, controlPaddingY: 8, controlPaddingX: 12, controlGap: 8, controlRadius: 10,
+        btnFontSize: 13, btnPaddingY: 5, btnPaddingX: 13, btnRadius: 8,
+        titleText: "Preheating Tower", iconText: "🗼", sensor1Label: "Temperature", sensor2Label: "Humidity",
+        control1Name: "Heater", control2Name: "Fan"
+      },
+      kiln: {
+        cardWidth: 310, cardPaddingY: 13, cardPaddingX: 15, cardRadius: 18, cardGap: 10,
+        titleFontSize: 20, iconFontSize: 20, headerPaddingBottom: 8,
+        sensorLabelFontSize: 18, sensorValueFontSize: 30, sensorUnitFontSize: 17,
+        sensorBoxPaddingY: 8, sensorBoxPaddingX: 10, sensorBoxRadius: 12,
+        controlNameFontSize: 20, controlPaddingY: 8, controlPaddingX: 12, controlGap: 8, controlRadius: 10,
+        btnFontSize: 13, btnPaddingY: 5, btnPaddingX: 13, btnRadius: 8,
+        titleText: "Kiln (Cline) Zone", iconText: "🔥", sensor1Label: "Temperature", sensor2Label: "Humidity",
+        control1Name: "Kiln Motor", control2Name: "Kiln Heater"
+      },
+
+      // 📊 Telemetry Cards (widget.html)
+      telemetry_iron_ore: {
+        cardWidth: 290, cardPaddingY: 16, cardPaddingX: 18, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, iconFontSize: 20, sensorValueFontSize: 38, sensorUnitFontSize: 17,
+        btnFontSize: 11, btnPaddingY: 5, btnPaddingX: 12, btnRadius: 9999,
+        titleText: "IRON ORE HOPPER", iconText: "🪨"
+      },
+      telemetry_gypsum: {
+        cardWidth: 290, cardPaddingY: 16, cardPaddingX: 18, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, iconFontSize: 20, sensorValueFontSize: 38, sensorUnitFontSize: 17,
+        btnFontSize: 11, btnPaddingY: 5, btnPaddingX: 12, btnRadius: 9999,
+        titleText: "GYPSUM HOPPER", iconText: "🧱"
+      },
+      telemetry_clay: {
+        cardWidth: 290, cardPaddingY: 16, cardPaddingX: 18, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, iconFontSize: 20, sensorValueFontSize: 38, sensorUnitFontSize: 17,
+        btnFontSize: 11, btnPaddingY: 5, btnPaddingX: 12, btnRadius: 9999,
+        titleText: "CLAY HOPPER", iconText: "🏺"
+      },
+      telemetry_sand: {
+        cardWidth: 290, cardPaddingY: 16, cardPaddingX: 18, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, iconFontSize: 20, sensorValueFontSize: 38, sensorUnitFontSize: 17,
+        btnFontSize: 11, btnPaddingY: 5, btnPaddingX: 12, btnRadius: 9999,
+        titleText: "SAND HOPPER", iconText: "⏳"
+      },
+      telemetry_vibration: {
+        cardWidth: 290, cardPaddingY: 16, cardPaddingX: 18, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, iconFontSize: 20, sensorValueFontSize: 38, sensorUnitFontSize: 17,
+        titleText: "VIBRATION SENSOR", iconText: "⚡"
+      },
+      telemetry_kiln_temp: {
+        cardWidth: 290, cardPaddingY: 16, cardPaddingX: 18, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, iconFontSize: 20, sensorValueFontSize: 38, sensorUnitFontSize: 17,
+        titleText: "KILN TEMPERATURE", iconText: "🔥"
+      },
+      telemetry_cooler_temp: {
+        cardWidth: 290, cardPaddingY: 16, cardPaddingX: 18, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, iconFontSize: 20, sensorValueFontSize: 38, sensorUnitFontSize: 17,
+        titleText: "COOLER TEMPERATURE", iconText: "❄️"
+      },
+      telemetry_preheat_temp: {
+        cardWidth: 290, cardPaddingY: 16, cardPaddingX: 18, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, iconFontSize: 20, sensorValueFontSize: 38, sensorUnitFontSize: 17,
+        titleText: "PREHEAT TOWER TEMP", iconText: "🗼"
+      },
+
+      // 🎯 Hopper Dispense Controllers (hopper-control.html)
+      ctrl_dispense_iron_ore: {
+        cardWidth: 260, cardPaddingY: 16, cardPaddingX: 16, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, controlNameFontSize: 20, sensorValueFontSize: 20, sensorUnitFontSize: 20,
+        btnFontSize: 20, btnPaddingY: 12, btnPaddingX: 14, btnRadius: 12,
+        titleText: "Dispense Iron Ore"
+      },
+      ctrl_dispense_gypsum: {
+        cardWidth: 260, cardPaddingY: 16, cardPaddingX: 16, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, controlNameFontSize: 20, sensorValueFontSize: 20, sensorUnitFontSize: 20,
+        btnFontSize: 20, btnPaddingY: 12, btnPaddingX: 14, btnRadius: 12,
+        titleText: "Dispense Gypsum"
+      },
+      ctrl_dispense_clay: {
+        cardWidth: 260, cardPaddingY: 16, cardPaddingX: 16, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, controlNameFontSize: 20, sensorValueFontSize: 20, sensorUnitFontSize: 20,
+        btnFontSize: 20, btnPaddingY: 12, btnPaddingX: 14, btnRadius: 12,
+        titleText: "Dispense Clay"
+      },
+      ctrl_dispense_sand: {
+        cardWidth: 260, cardPaddingY: 16, cardPaddingX: 16, cardRadius: 18, cardGap: 12,
+        titleFontSize: 20, controlNameFontSize: 20, sensorValueFontSize: 20, sensorUnitFontSize: 20,
+        btnFontSize: 20, btnPaddingY: 12, btnPaddingX: 14, btnRadius: 12,
+        titleText: "Dispense Sand"
+      },
+
+      // 🕹️ Actuator Power Controllers (control.html)
+      ctrl_crusher: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Crusher" },
+      ctrl_conveyor_1: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Conveyor 1" },
+      ctrl_conveyor_2: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Conveyor 2" },
+      ctrl_conveyor_3: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Conveyor 3" },
+      ctrl_conveyor_4: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Conveyor 4" },
+      ctrl_klin: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Kiln" },
+      ctrl_klin_heater: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Kiln Heater" },
+      ctrl_heat_blower: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Heat Blower" },
+      ctrl_tower_fan: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Tower Fan" },
+      ctrl_tower_heater: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Tower Heater" },
+      ctrl_vibration_motor: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Vibration Motor" },
+      ctrl_ball_mill_1: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Ball Mill 1" },
+      ctrl_ball_mill_2: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Ball Mill 2" },
+      ctrl_limestone: { cardWidth: 80, controlGap: 10, iconFontSize: 22, titleFontSize: 11, btnRadius: 50, titleText: "Limestone Gate" },
+
+      // ⚖️ Hopper Reading Cards (hopper-reading.html)
+      hopper_gypsum: {
+        cardWidth: 270, cardPaddingY: 16, cardPaddingX: 16, cardRadius: 18,
+        titleFontSize: 11, sensorValueFontSize: 36, sensorUnitFontSize: 14,
+        titleText: "GYPSUM HOPPER"
+      },
+      hopper_clay: {
+        cardWidth: 270, cardPaddingY: 16, cardPaddingX: 16, cardRadius: 18,
+        titleFontSize: 11, sensorValueFontSize: 36, sensorUnitFontSize: 14,
+        titleText: "CLAY HOPPER"
+      },
+      hopper_sand: {
+        cardWidth: 270, cardPaddingY: 16, cardPaddingX: 16, cardRadius: 18,
+        titleFontSize: 11, sensorValueFontSize: 36, sensorUnitFontSize: 14,
+        titleText: "SAND HOPPER"
+      },
+      hopper_iron_ore: {
+        cardWidth: 270, cardPaddingY: 16, cardPaddingX: 16, cardRadius: 18,
+        titleFontSize: 11, sensorValueFontSize: 36, sensorUnitFontSize: 14,
+        titleText: "IRON ORE HOPPER"
+      }
+    };
+
+    const CARD_URL_MAP = {
+      // Zone Cards
+      cooler: "/cooler.html",
+      preheating: "/preheating-tower.html",
+      kiln: "/kiln.html",
+
+      // Telemetry Cards
+      telemetry_iron_ore: "/widget.html?id=iron_ore",
+      telemetry_gypsum: "/widget.html?id=gypsum",
+      telemetry_clay: "/widget.html?id=clay",
+      telemetry_sand: "/widget.html?id=sand",
+      telemetry_vibration: "/widget.html?id=vibration_sensor",
+      telemetry_kiln_temp: "/widget.html?id=klin_dht_temp",
+      telemetry_cooler_temp: "/widget.html?id=cooler_dht_temp",
+      telemetry_preheat_temp: "/widget.html?id=preheating_tower_dht_temp",
+
+      // Dispense Controllers
+      ctrl_dispense_iron_ore: "/hopper-control.html?id=iron_ore",
+      ctrl_dispense_gypsum: "/hopper-control.html?id=gypsum",
+      ctrl_dispense_clay: "/hopper-control.html?id=clay",
+      ctrl_dispense_sand: "/hopper-control.html?id=sand",
+
+      // Actuator Controllers
+      ctrl_crusher: "/control.html?id=crusher",
+      ctrl_conveyor_1: "/control.html?id=conveyor_1",
+      ctrl_conveyor_2: "/control.html?id=conveyor_2",
+      ctrl_conveyor_3: "/control.html?id=conveyor_3",
+      ctrl_conveyor_4: "/control.html?id=conveyor_4",
+      ctrl_klin: "/control.html?id=klin",
+      ctrl_klin_heater: "/control.html?id=klin_heater",
+      ctrl_heat_blower: "/control.html?id=heat_blower",
+      ctrl_tower_fan: "/control.html?id=preheating_tower_fan",
+      ctrl_tower_heater: "/control.html?id=preheating_tower_heater",
+      ctrl_vibration_motor: "/control.html?id=vibration_motor",
+      ctrl_ball_mill_1: "/control.html?id=ball_mill_1",
+      ctrl_ball_mill_2: "/control.html?id=ball_mill_2",
+      ctrl_limestone: "/control.html?id=lime_stone",
+
+      // Hopper Reading Cards
+      hopper_gypsum: "/hopper-reading.html?id=gypsum",
+      hopper_clay: "/hopper-reading.html?id=clay",
+      hopper_sand: "/hopper-reading.html?id=sand",
+      hopper_iron_ore: "/hopper-reading.html?id=iron_ore"
+    };
+
+    let stylesState = JSON.parse(JSON.stringify(DEFAULT_CONFIGS));
+    let currentCardKey = "cooler";
+
+    // Determine card from URL path or query params
+    function detectInitialCard() {
+      const params = new URLSearchParams(window.location.search);
+      const qCard = params.get("card");
+      const qId = params.get("id");
+      const qType = params.get("type");
+
+      if (qCard && CARD_URL_MAP[qCard]) return qCard;
+
+      if (qId) {
+        if (qType === "dispense" || window.location.pathname.includes("dispense")) {
+          const k = "ctrl_dispense_" + qId;
+          if (CARD_URL_MAP[k]) return k;
+        }
+        if (qType === "control" || window.location.pathname.includes("control")) {
+          const k = "ctrl_" + qId;
+          if (CARD_URL_MAP[k]) return k;
+        }
+        const telKey = "telemetry_" + qId;
+        if (CARD_URL_MAP[telKey]) return telKey;
+        const hopKey = "hopper_" + qId;
+        if (CARD_URL_MAP[hopKey]) return hopKey;
+        const ctrlKey = "ctrl_" + qId;
+        if (CARD_URL_MAP[ctrlKey]) return ctrlKey;
+      }
+
+      const parts = window.location.pathname.split("/").filter(Boolean);
+      if (parts.length >= 2 && (parts[1] === "editor" || parts[1] === "editor.html" || parts[1] === "styler")) {
+        const raw = parts[0].toLowerCase().replace(".html", "");
+        if (CARD_URL_MAP[raw]) return raw;
+        if (raw === "cooler") return "cooler";
+        if (raw === "preheating-tower" || raw === "preheating" || raw === "preheat") return "preheating";
+        if (raw === "kiln" || raw === "cline" || raw === "klin") return "kiln";
+        if (raw === "iron_ore" || raw === "iron-ore") return "telemetry_iron_ore";
+        if (raw === "gypsum") return "telemetry_gypsum";
+        if (raw === "clay") return "telemetry_clay";
+        if (raw === "sand") return "telemetry_sand";
+        if (raw === "crusher") return "ctrl_crusher";
+      }
+
+      return "cooler";
+    }
+
+    currentCardKey = detectInitialCard();
+
+    // DOM Elements
+    const cardSelect = document.getElementById("card-select");
+    const previewFrame = document.getElementById("card-preview-frame");
+    const directUrlText = document.getElementById("direct-url-text");
+    const toast = document.getElementById("toast");
+
+    // Initialize UI controls
+    function setupControls() {
+      cardSelect.value = currentCardKey;
+      updateDirectUrlDisplay();
+      buildAllSliders();
+      bindTextInputs();
+      bindSimInputs();
+      previewFrame.src = CARD_URL_MAP[currentCardKey] || "/cooler.html";
+    }
+
+    function updateDirectUrlDisplay() {
+      const targetUrl = CARD_URL_MAP[currentCardKey] || "/cooler.html";
+      directUrlText.textContent = `URL: ${targetUrl}`;
+    }
+
+    // Build sliders for every property
+    function buildAllSliders() {
+      Object.keys(PROPERTY_DEFS).forEach(k => {
+        const container = document.getElementById(`ctrl-${k}`);
+        if (!container) return;
+        const def = PROPERTY_DEFS[k];
+        const curVal = (stylesState[currentCardKey] && stylesState[currentCardKey][k] !== undefined) 
+          ? stylesState[currentCardKey][k] 
+          : def.min;
+
+        container.innerHTML = `
+          <div class="prop-header">
+            <span class="prop-label">${def.label}</span>
+            <span class="prop-val-display" id="badge-${k}">${curVal}${def.unit}</span>
+          </div>
+          <div class="slider-control-wrap">
+            <button class="btn-step" onclick="stepProp('${k}', -1, ${def.min}, ${def.max})">−</button>
+            <input type="range" id="range-${k}" min="${def.min}" max="${def.max}" value="${curVal}" oninput="onPropChange('${k}', this.value)" />
+            <button class="btn-step" onclick="stepProp('${k}', 1, ${def.min}, ${def.max})">+</button>
+          </div>
+        `;
+      });
+
+      // Show/hide sections for each category
+      const isHopper = currentCardKey.startsWith("hopper_");
+      const isTelemetry = currentCardKey.startsWith("telemetry_");
+      const isDispense = currentCardKey.startsWith("ctrl_dispense_");
+      const isActuatorCtrl = currentCardKey.startsWith("ctrl_") && !isDispense;
+      const isZoneCard = ["cooler", "preheating", "kiln"].includes(currentCardKey);
+
+      document.getElementById("group-actuators").style.display = (isZoneCard || isDispense || isActuatorCtrl) ? "block" : "none";
+      document.getElementById("wrap-ctrl1").style.display = isZoneCard ? "block" : "none";
+      document.getElementById("wrap-ctrl2").style.display = (isZoneCard && currentCardKey !== "cooler") ? "block" : "none";
+
+      if (isDispense) {
+        const titleLabel = document.querySelector("#ctrl-titleFontSize .prop-label");
+        if (titleLabel) titleLabel.textContent = "Title / All Text Font Size";
+        const ctrlNameLabel = document.querySelector("#ctrl-controlNameFontSize .prop-label");
+        if (ctrlNameLabel) ctrlNameLabel.textContent = "Dispense Target: Label Size";
+        const valLabel = document.querySelector("#ctrl-sensorValueFontSize .prop-label");
+        if (valLabel) valLabel.textContent = "Target Input Number Size";
+        const unitLabel = document.querySelector("#ctrl-sensorUnitFontSize .prop-label");
+        if (unitLabel) unitLabel.textContent = "Target Unit ('g') Font Size";
+        const btnLabel = document.querySelector("#ctrl-btnFontSize .prop-label");
+        if (btnLabel) btnLabel.textContent = "Dispense Button Font Size";
+
+        ["iconFontSize", "headerPaddingBottom", "sensorLabelFontSize", "sensorBoxPaddingY", "sensorBoxPaddingX", "sensorBoxRadius", "controlPaddingY", "controlPaddingX", "controlGap", "controlRadius"].forEach(k => {
+          const el = document.getElementById(`ctrl-${k}`);
+          if (el) el.style.display = "none";
+        });
+      } else {
+        ["iconFontSize", "headerPaddingBottom", "sensorLabelFontSize", "sensorBoxPaddingY", "sensorBoxPaddingX", "sensorBoxRadius", "controlPaddingY", "controlPaddingX", "controlGap", "controlRadius"].forEach(k => {
+          const el = document.getElementById(`ctrl-${k}`);
+          if (el) el.style.display = "";
+        });
+      }
+
+      document.getElementById("sim-row-weight").style.display = (isHopper || isTelemetry) ? "flex" : "none";
+      document.getElementById("sim-row-temp").style.display = isZoneCard ? "flex" : "none";
+      document.getElementById("sim-row-hum").style.display = isZoneCard ? "flex" : "none";
+      document.getElementById("sim-row-act1").style.display = isZoneCard ? "flex" : "none";
+      document.getElementById("sim-row-act2").style.display = (isZoneCard && currentCardKey !== "cooler") ? "flex" : "none";
+    }
+
+    function onPropChange(key, val) {
+      const num = parseInt(val, 10);
+      if (!stylesState[currentCardKey]) stylesState[currentCardKey] = {};
+      stylesState[currentCardKey][key] = num;
+
+      // If user adjusts titleFontSize on a dispense card, sync text sizes
+      const isDispense = currentCardKey.startsWith("ctrl_dispense_");
+      if (isDispense && key === "titleFontSize") {
+        stylesState[currentCardKey].controlNameFontSize = num;
+        stylesState[currentCardKey].sensorValueFontSize = num;
+        stylesState[currentCardKey].sensorUnitFontSize = num;
+        stylesState[currentCardKey].btnFontSize = num;
+        ["controlNameFontSize", "sensorValueFontSize", "sensorUnitFontSize", "btnFontSize"].forEach(k => {
+          const b = document.getElementById(`badge-${k}`);
+          if (b) b.textContent = `${num}${PROPERTY_DEFS[k].unit}`;
+          const r = document.getElementById(`range-${k}`);
+          if (r) r.value = num;
+        });
+      }
+
+      const badge = document.getElementById(`badge-${key}`);
+      if (badge) badge.textContent = `${num}${PROPERTY_DEFS[key].unit}`;
+      applyLiveStylesToPreview();
+    }
+
+    function stepProp(key, delta, min, max) {
+      const slider = document.getElementById(`range-${key}`);
+      if (!slider) return;
+      let curr = parseInt(slider.value, 10) + delta;
+      if (curr < min) curr = min;
+      if (curr > max) curr = max;
+      slider.value = curr;
+      onPropChange(key, curr);
+    }
+
+    // Text inputs binding
+    function bindTextInputs() {
+      const s = stylesState[currentCardKey] || {};
+      const elTitle = document.getElementById("text-title");
+      const elIcon = document.getElementById("text-icon");
+      const elSensor1 = document.getElementById("text-sensor1");
+      const elSensor2 = document.getElementById("text-sensor2");
+      const elCtrl1 = document.getElementById("text-ctrl1");
+      const elCtrl2 = document.getElementById("text-ctrl2");
+
+      elTitle.value = s.titleText || "";
+      elIcon.value = s.iconText || "";
+      elSensor1.value = s.sensor1Label || "Temperature";
+      elSensor2.value = s.sensor2Label || "Humidity";
+      elCtrl1.value = s.control1Name || "";
+      elCtrl2.value = s.control2Name || "";
+
+      elTitle.oninput = (e) => { s.titleText = e.target.value; applyLiveTextsToPreview(); };
+      elIcon.oninput = (e) => { s.iconText = e.target.value; applyLiveTextsToPreview(); };
+      elSensor1.oninput = (e) => { s.sensor1Label = e.target.value; applyLiveTextsToPreview(); };
+      elSensor2.oninput = (e) => { s.sensor2Label = e.target.value; applyLiveTextsToPreview(); };
+      elCtrl1.oninput = (e) => { s.control1Name = e.target.value; applyLiveTextsToPreview(); };
+      elCtrl2.oninput = (e) => { s.control2Name = e.target.value; applyLiveTextsToPreview(); };
+    }
+
+    // Simulator inputs
+    function bindSimInputs() {
+      const simTemp = document.getElementById("sim-temp-input");
+      const simHum = document.getElementById("sim-hum-input");
+      const simWeight = document.getElementById("sim-weight-input");
+
+      simTemp.oninput = (e) => updatePreviewSensor("val-temp", e.target.value);
+      simHum.oninput = (e) => updatePreviewSensor("val-hum", e.target.value);
+      simWeight.oninput = (e) => updatePreviewSensor("val", e.target.value);
+    }
+
+    let simAct1State = false;
+    let simAct2State = false;
+
+    function toggleSimActuator(num) {
+      const btn = document.getElementById(`sim-btn-act${num}`);
+      if (num === 1) {
+        simAct1State = !simAct1State;
+        btn.textContent = simAct1State ? "ON" : "OFF";
+        btn.className = `sim-toggle-btn ${simAct1State ? "active-on" : "active-off"}`;
+        updatePreviewActuator(1, simAct1State);
+      } else {
+        simAct2State = !simAct2State;
+        btn.textContent = simAct2State ? "ON" : "OFF";
+        btn.className = `sim-toggle-btn ${simAct2State ? "active-on" : "active-off"}`;
+        updatePreviewActuator(2, simAct2State);
+      }
+    }
+
+    function updatePreviewSensor(id, val) {
+      try {
+        const frameDoc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+        const el = frameDoc.getElementById(id);
+        if (el) el.textContent = val;
+      } catch (e) {}
+    }
+
+    function updatePreviewActuator(num, isOn) {
+      try {
+        const frameDoc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+        const rows = frameDoc.querySelectorAll(".control-row");
+        const row = rows[num - 1];
+        if (!row) return;
+        const onBtn = row.querySelector(".state-btn.on");
+        const offBtn = row.querySelector(".state-btn.off");
+        if (onBtn) onBtn.classList.toggle("active", isOn);
+        if (offBtn) offBtn.classList.toggle("active", !isOn);
+      } catch (e) {}
+    }
+
+    // Apply live styles via injected style tag AND direct DOM inline properties
+    function applyLiveStylesToPreview() {
+      try {
+        const frameDoc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+        if (!frameDoc) return;
+        let styleTag = frameDoc.getElementById("live-editor-css");
+        if (!styleTag) {
+          styleTag = frameDoc.createElement("style");
+          styleTag.id = "live-editor-css";
+          frameDoc.head.appendChild(styleTag);
+        }
+
+        const s = stylesState[currentCardKey] || {};
+        const isHopper = currentCardKey.startsWith("hopper_");
+        const isTelemetry = currentCardKey.startsWith("telemetry_");
+        const isDispense = currentCardKey.startsWith("ctrl_dispense_");
+        const isActuatorCtrl = currentCardKey.startsWith("ctrl_") && !isDispense;
+
+        let css = "";
+        if (isTelemetry) {
+          css = `
+            html body .load-card, html body #main-card, body[data-card="telemetry"] .load-card {
+              width: ${s.cardWidth || 290}px !important;
+              padding: ${s.cardPaddingY || 16}px ${s.cardPaddingX || 18}px !important;
+              border-radius: ${s.cardRadius || 18}px !important;
+              gap: ${s.cardGap || 12}px !important;
+            }
+            html body .material-title, html body #card-title, body[data-card="telemetry"] .material-title {
+              font-size: ${s.titleFontSize || 20}px !important;
+            }
+            html body .material-icon, html body #card-icon, body[data-card="telemetry"] .material-icon {
+              font-size: ${s.iconFontSize || 20}px !important;
+            }
+            html body .telemetry-val, html body #val, body[data-card="telemetry"] .telemetry-val {
+              font-size: ${s.sensorValueFontSize || 38}px !important;
+            }
+            html body .telemetry-unit, html body #unit, body[data-card="telemetry"] .telemetry-unit {
+              font-size: ${s.sensorUnitFontSize || 17}px !important;
+            }
+            html body .load-status-badge, html body #status-badge, body[data-card="telemetry"] .load-status-badge {
+              font-size: ${s.btnFontSize || 11}px !important;
+              padding: ${s.btnPaddingY || 5}px ${s.btnPaddingX || 12}px !important;
+            }
+          `;
+        } else if (isDispense) {
+          const rowSize = s.controlNameFontSize || s.titleFontSize || 20;
+          const inputSize = s.sensorValueFontSize || s.titleFontSize || 20;
+          const unitSize = s.sensorUnitFontSize || s.sensorValueFontSize || s.titleFontSize || 20;
+          const btnSize = s.btnFontSize || s.titleFontSize || 20;
+          const wrapWidth = (inputSize >= 18 || rowSize >= 18) ? 108 : 90;
+
+          css = `
+            html body .card, html body #card, body[data-card="dispenser"] .card {
+              width: ${s.cardWidth || 260}px !important;
+              padding: ${s.cardPaddingY || 16}px ${s.cardPaddingX || 16}px !important;
+              border-radius: ${s.cardRadius || 18}px !important;
+              gap: ${s.cardGap || 12}px !important;
+            }
+            html body .target-row, body[data-card="dispenser"] .target-row {
+              font-size: ${rowSize}px !important;
+            }
+            html body .target-input-wrap, body[data-card="dispenser"] .target-input-wrap {
+              width: ${wrapWidth}px !important;
+            }
+            html body .target-input, html body #targetInput, body[data-card="dispenser"] .target-input {
+              font-size: ${inputSize}px !important;
+            }
+            html body .target-unit, body[data-card="dispenser"] .target-unit {
+              font-size: ${unitSize}px !important;
+            }
+            html body .dispense-btn, html body #dispenseBtn, body[data-card="dispenser"] .dispense-btn {
+              font-size: ${btnSize}px !important;
+              padding: ${s.btnPaddingY || 12}px ${s.btnPaddingX || 14}px !important;
+              border-radius: ${s.btnRadius || 12}px !important;
+            }
+          `;
+        } else if (isActuatorCtrl) {
+          css = `
+            html body #buttons, body[data-card="control"] #buttons {
+              gap: ${s.controlGap || 10}px !important;
+            }
+            html body .power-btn, body[data-card="control"] .power-btn {
+              width: ${s.cardWidth ? Math.min(Math.max(s.cardWidth, 36), 84) : 48}px !important;
+              height: ${s.cardWidth ? Math.min(Math.max(s.cardWidth, 36), 84) : 48}px !important;
+              border-radius: ${s.btnRadius !== undefined ? s.btnRadius : 50}% !important;
+            }
+            html body .power-btn svg, body[data-card="control"] .power-btn svg {
+              width: ${s.iconFontSize || 22}px !important;
+              height: ${s.iconFontSize || 22}px !important;
+            }
+            html body #label, body[data-card="control"] #label {
+              font-size: ${s.titleFontSize || 11}px !important;
+            }
+          `;
+        } else if (isHopper) {
+          const matClass = currentCardKey.replace("hopper_", "card-");
+          css = `
+            html body .card, html body #card, html body[data-card="hopper"] .card, html body[data-card="hopper"] .${matClass} {
+              width: ${s.cardWidth || 270}px !important;
+              padding: ${s.cardPaddingY || 16}px ${s.cardPaddingX || 16}px !important;
+              border-radius: ${s.cardRadius || 18}px !important;
+            }
+            body[data-card="hopper"] .${matClass} .card-title,
+            body[data-card="hopper"] .${matClass} #title,
+            html body[data-card="hopper"] .${matClass} .card-title,
+            html body[data-card="hopper"] .card-title,
+            html body[data-card="hopper"] #title,
+            html body .card-title,
+            html body #title {
+              font-size: ${s.titleFontSize || 11}px !important;
+            }
+            body[data-card="hopper"] .${matClass} .card-value,
+            body[data-card="hopper"] .${matClass} #val,
+            html body[data-card="hopper"] .${matClass} .card-value,
+            html body[data-card="hopper"] .card-value,
+            html body[data-card="hopper"] #val,
+            html body .card-value,
+            html body #val {
+              font-size: ${s.sensorValueFontSize || 36}px !important;
+            }
+            body[data-card="hopper"] .${matClass} .card-unit,
+            html body[data-card="hopper"] .${matClass} .card-unit,
+            html body[data-card="hopper"] .card-unit,
+            html body .card-unit {
+              font-size: ${s.sensorUnitFontSize || 14}px !important;
+            }
+          `;
+        } else {
+          const cardType = currentCardKey;
+          css = `
+            body[data-card="${cardType}"] .card,
+            html body[data-card="${cardType}"] .card,
+            html body .card,
+            html body #card {
+              width: ${s.cardWidth || 310}px !important;
+              padding: ${s.cardPaddingY || 13}px ${s.cardPaddingX || 15}px !important;
+              border-radius: ${s.cardRadius || 18}px !important;
+              gap: ${s.cardGap || 10}px !important;
+            }
+            body[data-card="${cardType}"] .card-header,
+            html body[data-card="${cardType}"] .card-header,
+            html body .card-header {
+              padding-bottom: ${s.headerPaddingBottom || 8}px !important;
+            }
+            body[data-card="${cardType}"] .card-title,
+            body[data-card="${cardType}"] #title,
+            html body[data-card="${cardType}"] .card-title,
+            html body[data-card="${cardType}"] #title,
+            html body .card-title,
+            html body #title {
+              font-size: ${s.titleFontSize || 20}px !important;
+            }
+            body[data-card="${cardType}"] .card-icon,
+            html body[data-card="${cardType}"] .card-icon,
+            html body .card-icon {
+              font-size: ${s.iconFontSize || 20}px !important;
+            }
+            body[data-card="${cardType}"] .sensor-box,
+            html body[data-card="${cardType}"] .sensor-box,
+            html body .sensor-box {
+              padding: ${s.sensorBoxPaddingY || 8}px ${s.sensorBoxPaddingX || 10}px !important;
+              border-radius: ${s.sensorBoxRadius || 12}px !important;
+            }
+            body[data-card="${cardType}"] .sensor-label,
+            html body[data-card="${cardType}"] .sensor-label,
+            html body .sensor-label {
+              font-size: ${s.sensorLabelFontSize || 18}px !important;
+            }
+            body[data-card="${cardType}"] .sensor-value,
+            html body[data-card="${cardType}"] .sensor-value,
+            html body .sensor-value,
+            html body #val-temp,
+            html body #val-hum {
+              font-size: ${s.sensorValueFontSize || 30}px !important;
+            }
+            body[data-card="${cardType}"] .sensor-unit,
+            html body[data-card="${cardType}"] .sensor-unit,
+            html body .sensor-unit {
+              font-size: ${s.sensorUnitFontSize || 17}px !important;
+            }
+            body[data-card="${cardType}"] .control-row,
+            html body[data-card="${cardType}"] .control-row,
+            html body .control-row {
+              padding: ${s.controlPaddingY || 8}px ${s.controlPaddingX || 12}px !important;
+              gap: ${s.controlGap || 8}px !important;
+              border-radius: ${s.controlRadius || 10}px !important;
+            }
+            body[data-card="${cardType}"] .control-name,
+            html body[data-card="${cardType}"] .control-name,
+            html body .control-name {
+              font-size: ${s.controlNameFontSize || 20}px !important;
+            }
+            body[data-card="${cardType}"] .state-btn,
+            html body[data-card="${cardType}"] .state-btn,
+            html body .state-btn {
+              font-size: ${s.btnFontSize || 13}px !important;
+              padding: ${s.btnPaddingY || 5}px ${s.btnPaddingX || 13}px !important;
+              border-radius: ${s.btnRadius || 8}px !important;
+            }
+          `;
+        }
+        styleTag.textContent = css;
+
+        // Direct DOM inline overrides for instant zero-latency guarantee
+        frameDoc.querySelectorAll(".material-title, .card-title, #title, #card-title").forEach(el => {
+          if (s.titleFontSize) el.style.setProperty("font-size", `${s.titleFontSize}px`, "important");
+        });
+        frameDoc.querySelectorAll(".material-icon, .card-icon, #card-icon").forEach(el => {
+          if (s.iconFontSize) el.style.setProperty("font-size", `${s.iconFontSize}px`, "important");
+        });
+        frameDoc.querySelectorAll(".sensor-label").forEach(el => {
+          if (s.sensorLabelFontSize) el.style.setProperty("font-size", `${s.sensorLabelFontSize}px`, "important");
+        });
+        frameDoc.querySelectorAll(".telemetry-val, .sensor-value, .card-value, #val, #val-temp, #val-hum").forEach(el => {
+          if (s.sensorValueFontSize) el.style.setProperty("font-size", `${s.sensorValueFontSize}px`, "important");
+        });
+        frameDoc.querySelectorAll(".telemetry-unit, .sensor-unit, .card-unit, #unit").forEach(el => {
+          if (s.sensorUnitFontSize) el.style.setProperty("font-size", `${s.sensorUnitFontSize}px`, "important");
+        });
+        frameDoc.querySelectorAll(".control-name, .target-row").forEach(el => {
+          const sz = s.controlNameFontSize || s.titleFontSize || (isDispense ? 20 : undefined);
+          if (sz) el.style.setProperty("font-size", `${sz}px`, "important");
+        });
+        frameDoc.querySelectorAll(".target-input, #targetInput").forEach(el => {
+          const sz = s.sensorValueFontSize || s.titleFontSize || (isDispense ? 20 : undefined);
+          if (sz) el.style.setProperty("font-size", `${sz}px`, "important");
+        });
+        frameDoc.querySelectorAll(".target-unit").forEach(el => {
+          const sz = s.sensorUnitFontSize || s.sensorValueFontSize || s.titleFontSize || (isDispense ? 20 : undefined);
+          if (sz) el.style.setProperty("font-size", `${sz}px`, "important");
+        });
+        frameDoc.querySelectorAll(".target-input-wrap").forEach(el => {
+          const sz = s.sensorValueFontSize || s.controlNameFontSize || s.titleFontSize || 20;
+          el.style.setProperty("width", `${sz >= 18 ? 108 : 90}px`, "important");
+        });
+        frameDoc.querySelectorAll(".load-status-badge, #status-badge").forEach(el => {
+          if (s.btnFontSize) el.style.setProperty("font-size", `${s.btnFontSize}px`, "important");
+          if (s.btnPaddingY || s.btnPaddingX) el.style.setProperty("padding", `${s.btnPaddingY || 5}px ${s.btnPaddingX || 12}px`, "important");
+        });
+        frameDoc.querySelectorAll(".dispense-btn, #dispenseBtn").forEach(el => {
+          const sz = s.btnFontSize || s.titleFontSize || (isDispense ? 20 : undefined);
+          if (sz) el.style.setProperty("font-size", `${sz}px`, "important");
+          if (s.btnPaddingY || s.btnPaddingX) el.style.setProperty("padding", `${s.btnPaddingY || 12}px ${s.btnPaddingX || 14}px`, "important");
+          if (s.btnRadius) el.style.setProperty("border-radius", `${s.btnRadius}px`, "important");
+        });
+        frameDoc.querySelectorAll(".power-btn").forEach(el => {
+          if (s.cardWidth) {
+            const dim = Math.min(Math.max(s.cardWidth, 36), 84);
+            el.style.setProperty("width", `${dim}px`, "important");
+            el.style.setProperty("height", `${dim}px`, "important");
+          }
+          if (s.btnRadius !== undefined) el.style.setProperty("border-radius", `${s.btnRadius}%`, "important");
+        });
+        frameDoc.querySelectorAll(".power-btn svg").forEach(el => {
+          if (s.iconFontSize) {
+            el.style.setProperty("width", `${s.iconFontSize}px`, "important");
+            el.style.setProperty("height", `${s.iconFontSize}px`, "important");
+          }
+        });
+        frameDoc.querySelectorAll("#label").forEach(el => {
+          if (s.titleFontSize) el.style.setProperty("font-size", `${s.titleFontSize}px`, "important");
+        });
+        frameDoc.querySelectorAll(".load-card, .card, #main-card, #card").forEach(el => {
+          if (s.cardWidth) el.style.setProperty("width", `${s.cardWidth}px`, "important");
+          if (s.cardPaddingY || s.cardPaddingX) {
+            el.style.setProperty("padding", `${s.cardPaddingY || 16}px ${s.cardPaddingX || 16}px`, "important");
+          }
+          if (s.cardRadius) el.style.setProperty("border-radius", `${s.cardRadius}px`, "important");
+        });
+
+        // Auto adjust iframe width
+        previewFrame.style.width = `${(s.cardWidth || 310) + 50}px`;
+      } catch (err) {
+        console.warn("Live CSS inject error:", err);
+      }
+    }
+
+    // Apply live texts
+    function applyLiveTextsToPreview() {
+      try {
+        const frameDoc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+        if (!frameDoc) return;
+        const s = stylesState[currentCardKey] || {};
+
+        if (s.titleText) {
+          frameDoc.querySelectorAll(".card-title, #title").forEach(el => {
+            el.textContent = s.titleText;
+          });
+        }
+        if (s.iconText) {
+          const iconEl = frameDoc.querySelector(".card-icon");
+          if (iconEl) iconEl.textContent = s.iconText;
+        }
+        const sensorLabels = frameDoc.querySelectorAll(".sensor-label");
+        if (sensorLabels[0] && s.sensor1Label) sensorLabels[0].textContent = s.sensor1Label;
+        if (sensorLabels[1] && s.sensor2Label) sensorLabels[1].textContent = s.sensor2Label;
+
+        const ctrlNames = frameDoc.querySelectorAll(".control-name");
+        if (ctrlNames[0] && s.control1Name) ctrlNames[0].textContent = s.control1Name;
+        if (ctrlNames[1] && s.control2Name) ctrlNames[1].textContent = s.control2Name;
+      } catch (e) {}
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        const tabId = btn.dataset.tab;
+        document.getElementById(tabId).classList.add("active");
+      });
+    });
+
+    // Card dropdown change
+    cardSelect.addEventListener("change", (e) => {
+      currentCardKey = e.target.value;
+      updateDirectUrlDisplay();
+      previewFrame.src = CARD_URL_MAP[currentCardKey] || "/cooler.html";
+      buildAllSliders();
+      bindTextInputs();
+    });
+
+    // Iframe loaded
+    previewFrame.addEventListener("load", () => {
+      applyLiveStylesToPreview();
+      applyLiveTextsToPreview();
+      setTimeout(() => {
+        applyLiveStylesToPreview();
+        applyLiveTextsToPreview();
+      }, 80);
+    });
+
+    // Background toggle
+    document.querySelectorAll(".bg-toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".bg-toggle-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.dataset.bg;
+        document.getElementById("canvas-viewport").className = `canvas-viewport bg-${mode}`;
+      });
+    });
+
+    // Save to Server
+    document.getElementById("btn-save").addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/card-styles", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(stylesState)
+        });
+        if (res.ok) {
+          showToast("Saved to custom-cards.css! Available in Cupola instantly.");
+        } else {
+          showToast("❌ Server returned error saving styles");
+        }
+      } catch (e) {
+        showToast("❌ Network error saving styles");
+      }
+    });
+
+    // Reset button
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      stylesState[currentCardKey] = JSON.parse(JSON.stringify(DEFAULT_CONFIGS[currentCardKey]));
+      buildAllSliders();
+      bindTextInputs();
+      applyLiveStylesToPreview();
+      applyLiveTextsToPreview();
+      showToast("Reset to default settings");
+    });
+
+    // Copy CSS
+    document.getElementById("btn-copy-css").addEventListener("click", () => {
+      const s = stylesState[currentCardKey] || {};
+      const text = JSON.stringify(s, null, 2);
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("Configuration copied to clipboard!");
+      });
+    });
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    // Load server styles on launch
+    async function loadSavedStyles() {
+      try {
+        const res = await fetch("/api/card-styles");
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.styles && Object.keys(data.styles).length > 0) {
+            stylesState = { ...stylesState, ...data.styles };
+          }
+        }
+      } catch (e) {}
+      setupControls();
+    }
+
+    loadSavedStyles();
+  </script>
+</body>
+</html>

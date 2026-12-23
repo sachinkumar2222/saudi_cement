@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Saudi Cement | DT Event Monitor</title>
+  <style>
+    body { margin: 0; background: #101b2ae8; color: #eef4fb; font: 13px system-ui, sans-serif; padding: 14px; }
+    .head { font-size: 17px; font-weight: 750; }
+    .sub { font-size: 11px; color: #bfccda; margin: 4px 0 14px; }
+    .event { padding: 10px; border: 1px solid #3c5169; background: #1c2c3f; border-radius: 9px; margin-bottom: 8px; }
+    .event small { float: right; color: #aac1d3; }
+    .sev { font-weight: 700; color: #f5bb64; }
+    .info { color: #79c9fc; }
+    .warn { color: #ffbd70; }
+    .critical { color: #ff8b8b; }
+    #status { padding-bottom: 8px; font-size: 11px; color: #bfccda; }
+    .note { font-size: 11px; color: #b1c1d0; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="head">Saudi Cement • DT Event Monitor</div>
+  <div class="sub">Local viewer-side events from live backend readings</div>
+  <div id="status">Connecting…</div>
+  <div id="events"><div class="event">Waiting for live telemetry…</div></div>
+  <div class="note">
+    Events appear only while this widget is open. These are not persisted, not sent to Cupola's DT Events service, and do not replace safety interlocks. Configure platform-side events separately if required.
+  </div>
+  <script>
+    const base = `${location.protocol}//${location.hostname}:4000`;
+    const items = [
+      'lime_stone', 'crusher',
+      'conveyor_1', 'conveyor_2', 'conveyor_3', 'conveyor_4',
+      'klin', 'klin_heater', 'heat_blower',
+      'preheating_tower_fan', 'preheating_tower_heater',
+      'vibration_motor', 'ball_mill_1', 'ball_mill_2'
+    ];
+    let prior = {}, ready = false, events = [];
+    const box = document.getElementById('events');
+
+    function add(txt, sev) {
+      events.unshift({ txt, sev, time: new Date().toLocaleTimeString() });
+      events = events.slice(0, 25);
+      box.replaceChildren(...events.map((e) => {
+        const d = document.createElement('div');
+        d.className = 'event';
+        const s = document.createElement('span');
+        s.className = e.sev;
+        s.textContent = e.txt;
+        const t = document.createElement('small');
+        t.textContent = e.time;
+        d.append(t, s);
+        return d;
+      }));
+    }
+
+    async function tick() {
+      try {
+        const r = await fetch(`${base}/api/items`, { cache: 'no-store' });
+        if (!r.ok) throw Error('HTTP ' + r.status);
+        const data = await r.json();
+        document.getElementById('status').textContent = 'Backend online · polling every 2 seconds';
+
+        if (!ready) {
+          for (const id of items) prior[id] = data[id]?.value;
+          prior.esp1_status = data.esp1_status?.value;
+          prior.esp2_status = data.esp2_status?.value;
+          ready = true;
+          add('Monitoring started (all 14 actuators + kiln temp + ESP status)', 'info');
+          return;
+        }
+
+        for (const id of items) {
+          const x = data[id];
+          if (!x || x.value == null || (x.ts && Date.now() - Number(x.ts) > 15000)) continue;
+          const old = prior[id];
+          if (old != null && x.value !== old) {
+            add(`${id.replaceAll('_', ' ')}: ${String(old).toUpperCase()} → ${String(x.value).toUpperCase()}`, 'info');
+          }
+          prior[id] = x.value;
+        }
+
+        for (const dev of ['esp1_status', 'esp2_status']) {
+          const x = data[dev];
+          if (!x || x.value == null) continue;
+          const old = prior[dev];
+          if (old != null && x.value !== old) {
+            const label = dev === 'esp1_status' ? 'ESP1 (Materials)' : 'ESP2 (Relays)';
+            add(`${label} is now ${String(x.value).toUpperCase()}`, x.value === 'online' ? 'info' : 'critical');
+          }
+          prior[dev] = x.value;
+        }
+
+        const temp = data.klin_dht_temp;
+        if (temp && temp.value != null && (!temp.ts || Date.now() - Number(temp.ts) < 15000)) {
+          const hot = Number(temp.value) >= 35;
+          if (prior._hot !== undefined && prior._hot !== hot) {
+            add(`Kiln threshold ${hot ? 'reached' : 'left'} (35 °C): ${temp.value} °C`, 'warn');
+          }
+          prior._hot = hot;
+        }
+      } catch (e) {
+        document.getElementById('status').textContent = 'Backend offline / unavailable';
+        if (ready) {
+          add('Connection to backend lost', 'critical');
+          ready = false;
+        }
+      }
+    }
+
+    tick();
+    setInterval(tick, 2000);
+  </script>
+</body>
+</html>
