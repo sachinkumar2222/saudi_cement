@@ -100,21 +100,24 @@ router.post("/item/:id/empty-tray", (req, res) => {
   });
 });
 
-// Reset demonstration / cumulative weight
+// Reset / Empty tray -> sends empty_tray (with empty_confirmed: true) that ESP32-1 expects
 router.post("/item/:id/reset", (req, res) => {
   const item = findItem(req.params.id);
   if (!item) return res.status(404).json({ error: "Unknown item_id" });
   if (!item.dispensable) return res.status(400).json({ error: `${item.id} is not dispensable` });
 
-  const ok = mqttClient.publishDemoReset(item.id);
+  const ok = mqttClient.publishEmptyTray(item.id);
   if (!ok) return res.status(503).json({ error: "Local MQTT broker is not connected" });
   res.json({ item_id: item.id, reset: true });
 });
 
 router.post("/materials/reset", (req, res) => {
   const material = req.body?.material || "all";
-  const ok = mqttClient.publishDemoReset(material);
-  if (!ok) return res.status(503).json({ error: "Local MQTT broker is not connected" });
+  const targets = material === "all" ? dispensableItems().map((i) => i.id) : [material];
+  const results = targets.map((id) => mqttClient.publishEmptyTray(id));
+  if (!results.some(Boolean)) {
+    return res.status(503).json({ error: "Local MQTT broker is not connected" });
+  }
   res.json({ material, reset: true });
 });
 
