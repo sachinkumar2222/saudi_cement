@@ -92,7 +92,7 @@ export default function KilnTab({
             </span>
             <span className="text-sm font-semibold opacity-85 ml-1">°C</span>
           </div>
-          <p className="text-[10px] opacity-75">Target Setpoint: 35.0°C</p>
+          <p className="text-[10px] opacity-75">Target Setpoint: 33.0°C</p>
         </div>
 
         {/* Temp Gain */}

@@ -147,14 +147,14 @@ router.post("/actuators/master", (req, res) => {
   });
 });
 
-// Kiln Motor Auto-Start Trigger (at >= 35°C)
+// Kiln Motor Auto-Start Trigger (at >= 33°C)
 router.get("/kiln/auto-trigger", (req, res) => {
   const enabled = store.isKilnAutoTempStartEnabled();
   const rawTemp = store.get("klin_dht_temp")?.value ?? null;
   const klinState = store.get("klin")?.value ?? "off";
   res.json({
     enabled,
-    targetTemp: 35.0,
+    targetTemp: 33.0,
     currentTemp: rawTemp !== null ? Number(rawTemp) : null,
     kilnState: klinState,
   });
@@ -175,7 +175,7 @@ router.post("/kiln/auto-trigger", (req, res) => {
   const rawTemp = store.get("klin_dht_temp")?.value ?? null;
   if (isEnabled && rawTemp !== null && !isNaN(rawTemp)) {
     const tNum = Number(rawTemp);
-    if (tNum >= 35) {
+    if (tNum >= 33) {
       publishCommandToAvailableBrokers("klin", "on");
       publishCommandToAvailableBrokers("klin_heater", "off");
     } else {
@@ -189,7 +189,7 @@ router.post("/kiln/auto-trigger", (req, res) => {
 
   res.json({
     enabled: isEnabled,
-    targetTemp: 35.0,
+    targetTemp: 33.0,
     currentTemp: rawTemp !== null ? Number(rawTemp) : null,
   });
 });

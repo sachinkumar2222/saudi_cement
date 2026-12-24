@@ -275,7 +275,7 @@ function evaluateKilnTempThreshold() {
   const rawTemp = store.get("klin_dht_temp")?.value;
   if (rawTemp === null || rawTemp === undefined || isNaN(rawTemp)) return;
 
-  const isBelowSetpoint = Number(rawTemp) < 35;
+  const isBelowSetpoint = Number(rawTemp) < 33;
 
   const heaterOverride = store.get("klin_heater_manual_override")?.value === true;
   if (!heaterOverride) {
@@ -599,7 +599,7 @@ function evaluateKilnTempThreshold() {
   const rawTemp = store.get("klin_dht_temp")?.value;
   if (rawTemp === null || rawTemp === undefined || isNaN(rawTemp)) return;
   const tNum = Number(rawTemp);
-  if (tNum >= 35) {
+  if (tNum >= 33) {
     publishCommand("klin", "on");
     publishCommand("klin_heater", "off");
   } else {

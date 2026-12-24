@@ -280,7 +280,7 @@ function evaluateKilnTempThreshold() {
   }
   const rawTemp = store.get("klin_dht_temp")?.value;
   if (rawTemp === null || rawTemp === undefined || isNaN(rawTemp)) return;
-  const isBelowSetpoint = Number(rawTemp) < 35;
+  const isBelowSetpoint = Number(rawTemp) < 33;
 
   const heaterOverride = store.get("klin_heater_manual_override")?.value === true;
   if (!heaterOverride) {

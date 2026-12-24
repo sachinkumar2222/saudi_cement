@@ -93,9 +93,9 @@
 
         const temp = data.klin_dht_temp;
         if (temp && temp.value != null && (!temp.ts || Date.now() - Number(temp.ts) < 15000)) {
-          const hot = Number(temp.value) >= 35;
+          const hot = Number(temp.value) >= 33;
           if (prior._hot !== undefined && prior._hot !== hot) {
-            add(`Kiln threshold ${hot ? 'reached' : 'left'} (35 °C): ${temp.value} °C`, 'warn');
+            add(`Kiln threshold ${hot ? 'reached' : 'left'} (33 °C): ${temp.value} °C`, 'warn');
           }
           prior._hot = hot;
         }

@@ -130,7 +130,7 @@ function isMasterOverrideActive() {
   return masterOverrideActive;
 }
 
-// ---- Kiln Auto Temp Start (35°C threshold) ---------------------------------
+// ---- Kiln Auto Temp Start (33°C threshold) ---------------------------------
 let kilnAutoTempStartEnabled = false;
 
 function setKilnAutoTempStartEnabled(enabled) {
