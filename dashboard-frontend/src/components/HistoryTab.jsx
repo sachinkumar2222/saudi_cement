@@ -23,9 +23,19 @@ function fmtTime(ts, range) {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
+function fmtFullTime(ts) {
+  return new Date(ts).toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function TempHumChart({ buckets, range }) {
   const [zoom, setZoom] = useState(100);
   const [pan, setPan] = useState(100);
+  const [hoverIdx, setHoverIdx] = useState(null);
 
   const total = buckets.length;
   const visibleCount = Math.max(6, Math.round((total * zoom) / 100));
@@ -34,23 +44,30 @@ function TempHumChart({ buckets, range }) {
   const slice = buckets.slice(startIdx, startIdx + visibleCount);
 
   const W = 820;
-  const H = 230;
-  const padL = 46;
-  const padR = 46;
-  const padT = 18;
-  const padB = 28;
+  const H = 240;
+  const padL = 48;
+  const padR = 48;
+  const padT = 20;
+  const padB = 30;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
   const temps = slice.map((b) => b.temp).filter((v) => v !== null && v !== undefined);
   const hums = slice.map((b) => b.hum).filter((v) => v !== null && v !== undefined);
+  const hasData = temps.length > 0 || hums.length > 0;
 
-  const tMin = temps.length ? Math.floor((Math.min(...temps) - 0.5) * 10) / 10 : 20;
-  const tMax = temps.length ? Math.ceil((Math.max(...temps) + 0.5) * 10) / 10 : 35;
+  const rawTMin = temps.length ? Math.min(...temps) : 20;
+  const rawTMax = temps.length ? Math.max(...temps) : 35;
+  const tPad = Math.max(0.5, (rawTMax - rawTMin) * 0.15);
+  const tMin = Math.floor((rawTMin - tPad) * 10) / 10;
+  const tMax = Math.ceil((rawTMax + tPad) * 10) / 10;
   const tSpan = Math.max(1, tMax - tMin);
 
-  const hMin = hums.length ? Math.floor(Math.min(...hums) - 2) : 20;
-  const hMax = hums.length ? Math.ceil(Math.max(...hums) + 2) : 80;
+  const rawHMin = hums.length ? Math.min(...hums) : 20;
+  const rawHMax = hums.length ? Math.max(...hums) : 80;
+  const hPad = Math.max(2, (rawHMax - rawHMin) * 0.15);
+  const hMin = Math.max(0, Math.floor(rawHMin - hPad));
+  const hMax = Math.min(100, Math.ceil(rawHMax + hPad));
   const hSpan = Math.max(5, hMax - hMin);
 
   const xFor = (i) => padL + (slice.length <= 1 ? plotW / 2 : (i / (slice.length - 1)) * plotW);
@@ -75,14 +92,34 @@ function TempHumChart({ buckets, range }) {
   const tempSegments = buildSegments("temp", yTemp);
   const humSegments = buildSegments("hum", yHum);
 
-  const yTicks = [0, 0.33, 0.66, 1];
+  const yTicks = [0, 0.25, 0.5, 0.75, 1];
   const xTickIdxs = slice.length > 1
     ? [0, Math.floor((slice.length - 1) * 0.25), Math.floor((slice.length - 1) * 0.5), Math.floor((slice.length - 1) * 0.75), slice.length - 1]
     : [0];
 
+  const hovered = hoverIdx !== null && slice[hoverIdx] ? slice[hoverIdx] : null;
+
   return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-56 overflow-visible">
+    <div className="relative">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full h-56 overflow-visible select-none"
+        onMouseLeave={() => setHoverIdx(null)}
+        onMouseMove={(e) => {
+          if (!slice.length) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const relX = ((e.clientX - rect.left) / rect.width) * W - padL;
+          const ratio = Math.max(0, Math.min(1, relX / plotW));
+          setHoverIdx(Math.round(ratio * (slice.length - 1)));
+        }}
+      >
+        <defs>
+          <linearGradient id="tempAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#d97706" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#d97706" stopOpacity="0.0" />
+          </linearGradient>
+        </defs>
+
         {yTicks.map((r, idx) => {
           const y = padT + plotH * (1 - r);
           const tVal = (tMin + tSpan * r).toFixed(1);
@@ -100,8 +137,18 @@ function TempHumChart({ buckets, range }) {
           );
         })}
 
-        <text x={padL} y={10} className="fill-amber-600 dark:fill-amber-400 text-[10px] font-bold">°C</text>
-        <text x={W - padR} y={10} textAnchor="end" className="fill-cyan-600 dark:fill-cyan-400 text-[10px] font-bold">%RH</text>
+        <text x={padL} y={12} className="fill-amber-600 dark:fill-amber-400 text-[10px] font-bold">°C</text>
+        <text x={W - padR} y={12} textAnchor="end" className="fill-cyan-600 dark:fill-cyan-400 text-[10px] font-bold">%RH</text>
+
+        {tempSegments.map((seg, i) =>
+          seg.length > 1 ? (
+            <polygon
+              key={`ta-${i}`}
+              fill="url(#tempAreaGrad)"
+              points={`${seg[0].x},${padT + plotH} ${seg.map((p) => `${p.x},${p.y}`).join(" ")} ${seg[seg.length - 1].x},${padT + plotH}`}
+            />
+          ) : null
+        )}
 
         {humSegments.map((seg, i) =>
           seg.length > 1 ? (
@@ -114,7 +161,7 @@ function TempHumChart({ buckets, range }) {
               points={seg.map((p) => `${p.x},${p.y}`).join(" ")}
             />
           ) : (
-            <circle key={`hc-${i}`} cx={seg[0].x} cy={seg[0].y} r="3" fill="#0891b2" />
+            <circle key={`hc-${i}`} cx={seg[0].x} cy={seg[0].y} r="3.5" fill="#0891b2" />
           )
         )}
 
@@ -129,8 +176,34 @@ function TempHumChart({ buckets, range }) {
               points={seg.map((p) => `${p.x},${p.y}`).join(" ")}
             />
           ) : (
-            <circle key={`tc-${i}`} cx={seg[0].x} cy={seg[0].y} r="3" fill="#d97706" />
+            <circle key={`tc-${i}`} cx={seg[0].x} cy={seg[0].y} r="3.5" fill="#d97706" />
           )
+        )}
+
+        {hovered && (
+          <g>
+            <line
+              x1={xFor(hoverIdx)}
+              y1={padT}
+              x2={xFor(hoverIdx)}
+              y2={padT + plotH}
+              stroke="currentColor"
+              className="text-slate-400 dark:text-slate-500"
+              strokeDasharray="2 2"
+            />
+            {hovered.temp !== null && (
+              <circle cx={xFor(hoverIdx)} cy={yTemp(hovered.temp)} r="4.5" fill="#d97706" stroke="#fff" strokeWidth="1.5" />
+            )}
+            {hovered.hum !== null && (
+              <circle cx={xFor(hoverIdx)} cy={yHum(hovered.hum)} r="4.5" fill="#0891b2" stroke="#fff" strokeWidth="1.5" />
+            )}
+          </g>
+        )}
+
+        {!hasData && (
+          <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-slate-400 text-xs">
+            Waiting for sensor samples in this timeframe…
+          </text>
         )}
 
         {xTickIdxs.map((idx, i) =>
@@ -141,6 +214,18 @@ function TempHumChart({ buckets, range }) {
           ) : null
         )}
       </svg>
+
+      {hovered && (
+        <div className="mt-1 mb-2 inline-flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] shadow-md">
+          <span className="text-slate-300 font-medium">{fmtFullTime(hovered.ts)}</span>
+          <span className="text-amber-400 font-bold">
+            Temp: {hovered.temp !== null ? `${hovered.temp} °C` : "--"}
+          </span>
+          <span className="text-cyan-400 font-bold">
+            Humidity: {hovered.hum !== null ? `${hovered.hum} %RH` : "--"}
+          </span>
+        </div>
+      )}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-400">
         <div className="flex items-center gap-4">
@@ -221,8 +306,18 @@ function DonutChart({ byMaterial }) {
 }
 
 function StackedDispenseChart({ buckets, range }) {
+  const [zoom, setZoom] = useState(100);
+  const [pan, setPan] = useState(100);
+  const [hoverIdx, setHoverIdx] = useState(null);
+
+  const total = buckets.length;
+  const visibleCount = Math.max(6, Math.round((total * zoom) / 100));
+  const maxStart = Math.max(0, total - visibleCount);
+  const startIdx = Math.round((maxStart * pan) / 100);
+  const slice = buckets.slice(startIdx, startIdx + visibleCount);
+
   const W = 820;
-  const H = 190;
+  const H = 200;
   const padL = 44;
   const padR = 16;
   const padT = 16;
@@ -230,54 +325,96 @@ function StackedDispenseChart({ buckets, range }) {
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
-  const totals = buckets.map((b) => MAT_META.reduce((acc, m) => acc + (Number(b[m.id]) || 0), 0));
+  const totals = slice.map((b) => MAT_META.reduce((acc, m) => acc + (Number(b[m.id]) || 0), 0));
   const maxVal = Math.max(10, ...totals);
-  const barW = Math.max(4, Math.min(14, plotW / Math.max(1, buckets.length) - 4));
+  const barW = Math.max(6, Math.min(18, plotW / Math.max(1, slice.length) - 4));
+  const hovered = hoverIdx !== null && slice[hoverIdx] ? slice[hoverIdx] : null;
+  const hoveredTotal = hovered ? MAT_META.reduce((acc, m) => acc + (Number(hovered[m.id]) || 0), 0) : 0;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-48 overflow-visible">
-      {[0, 0.5, 1].map((r, i) => {
-        const y = padT + plotH * (1 - r);
-        return (
-          <g key={i}>
-            <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeDasharray="3 3" />
-            <text x={padL - 8} y={y + 4} textAnchor="end" className="fill-slate-400 text-[10px]">
-              {(maxVal * r).toFixed(1)}
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-48 overflow-visible select-none" onMouseLeave={() => setHoverIdx(null)}>
+        {[0, 0.25, 0.5, 0.75, 1].map((r, i) => {
+          const y = padT + plotH * (1 - r);
+          return (
+            <g key={i}>
+              <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeDasharray="3 3" />
+              <text x={padL - 8} y={y + 4} textAnchor="end" className="fill-slate-400 text-[10px]">
+                {(maxVal * r).toFixed(1)}
+              </text>
+            </g>
+          );
+        })}
+        <text x={padL} y={10} className="fill-slate-400 text-[10px]">grams</text>
+
+        {slice.map((b, i) => {
+          const x = padL + ((i + 0.5) / Math.max(1, slice.length)) * plotW - barW / 2;
+          let yCursor = padT + plotH;
+          return (
+            <g key={i} onMouseEnter={() => setHoverIdx(i)} className="cursor-pointer">
+              <rect x={x - 3} y={padT} width={barW + 6} height={plotH} fill="transparent" />
+              {MAT_META.map((m) => {
+                const val = Number(b[m.id]) || 0;
+                if (val <= 0) return null;
+                const h = (val / maxVal) * plotH;
+                yCursor -= h;
+                return (
+                  <rect
+                    key={m.id}
+                    x={x}
+                    y={yCursor}
+                    width={barW}
+                    height={h}
+                    fill={m.color}
+                    opacity={hoverIdx === null || hoverIdx === i ? 1 : 0.45}
+                    rx="1.5"
+                  />
+                );
+              })}
+            </g>
+          );
+        })}
+
+        {slice.length > 1 &&
+          [0, Math.floor(slice.length * 0.25), Math.floor(slice.length * 0.5), Math.floor(slice.length * 0.75), slice.length - 1].map((idx, i) => (
+            <text
+              key={i}
+              x={padL + ((idx + 0.5) / slice.length) * plotW}
+              y={H - 6}
+              textAnchor="middle"
+              className="fill-slate-400 text-[10px]"
+            >
+              {fmtTime(slice[idx].ts, range)}
             </text>
-          </g>
-        );
-      })}
-      <text x={padL} y={10} className="fill-slate-400 text-[10px]">grams</text>
+          ))}
+      </svg>
 
-      {buckets.map((b, i) => {
-        const x = padL + ((i + 0.5) / Math.max(1, buckets.length)) * plotW - barW / 2;
-        let yCursor = padT + plotH;
-        return (
-          <g key={i}>
-            {MAT_META.map((m) => {
-              const val = Number(b[m.id]) || 0;
-              if (val <= 0) return null;
-              const h = (val / maxVal) * plotH;
-              yCursor -= h;
-              return <rect key={m.id} x={x} y={yCursor} width={barW} height={h} fill={m.color} rx="1.5" />;
-            })}
-          </g>
-        );
-      })}
+      {hovered && (
+        <div className="mt-1 mb-2 inline-flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] shadow-md">
+          <span className="text-slate-300 font-medium">{fmtFullTime(hovered.ts)}</span>
+          {MAT_META.map((m) => (
+            <span key={m.id} style={{ color: m.color }} className="font-bold">
+              {m.label}: {Number(hovered[m.id] || 0).toFixed(2)} g
+            </span>
+          ))}
+          <span className="text-white font-bold">Total: {hoveredTotal.toFixed(2)} g</span>
+        </div>
+      )}
 
-      {buckets.length > 1 &&
-        [0, Math.floor(buckets.length / 2), buckets.length - 1].map((idx, i) => (
-          <text
-            key={i}
-            x={padL + ((idx + 0.5) / buckets.length) * plotW}
-            y={H - 6}
-            textAnchor="middle"
-            className="fill-slate-400 text-[10px]"
-          >
-            {fmtTime(buckets[idx].ts, range)}
-          </text>
-        ))}
-    </svg>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-4 text-[11px] text-slate-400">
+        <div className="flex items-center gap-4">
+          <label className="flex items-center gap-2">
+            <span>Zoom</span>
+            <input type="range" min="20" max="100" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="w-24 accent-blue-600" />
+          </label>
+          <label className="flex items-center gap-2">
+            <span>Pan</span>
+            <input type="range" min="0" max="100" value={pan} onChange={(e) => setPan(Number(e.target.value))} className="w-24 accent-blue-600" />
+          </label>
+        </div>
+        <span>Completed measured-dose estimates only</span>
+      </div>
+    </div>
   );
 }
 
@@ -327,7 +464,7 @@ export default function HistoryTab() {
         <div>
           <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">History &amp; Analytics</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Saudi Cement Plant · Stored locally · Times shown in browser time zone
+            Saudi Cement Plant · Stored locally in SQLite · Times shown in browser time zone
           </p>
         </div>
 
@@ -357,7 +494,6 @@ export default function HistoryTab() {
 
       {section === "telemetry" && (
         <>
-          {/* Zone & Timeframe Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
               {ZONES.map((z) => (
@@ -392,7 +528,6 @@ export default function HistoryTab() {
             </div>
           </div>
 
-          {/* 4 KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
               <p className="text-[11px] text-slate-500 dark:text-slate-400">Live temperature</p>
@@ -430,7 +565,6 @@ export default function HistoryTab() {
             </div>
           </div>
 
-          {/* Chart Card */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
@@ -561,7 +695,6 @@ export default function HistoryTab() {
                     </div>
                   </div>
                   <StackedDispenseChart buckets={dispensing?.buckets || []} range={dispenseRange} />
-                  <p className="text-right text-[10px] text-slate-400 mt-1">Completed measured-dose estimates only</p>
                 </div>
 
                 <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
