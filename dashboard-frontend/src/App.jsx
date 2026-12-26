@@ -150,7 +150,6 @@ export default function App() {
             <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">
               Cement Plant Digital Twin
             </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Real-Time PID &amp; Hardware SCADA</p>
           </div>
         </div>
 
