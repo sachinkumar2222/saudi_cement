@@ -12,8 +12,6 @@
 const express = require("express");
 const router = express.Router();
 const { findItem, dispensableItems } = require("../config/itemRegistry");
-const store = require("../state/store");
-const historyStore = require("../state/historyStore");
 const mqttClient = require("../mqtt/mqttClient");
 const hivemqClient = require("../mqtt/hivemqClient");
 
@@ -33,7 +31,6 @@ router.post("/materials/targets", (req, res) => {
     if (item && item.dispensable && typeof target === "number") {
       const ok = publishTargetToAvailableBrokers(item_id, target);
       if (ok) {
-        historyStore.startDispenseTracking(item_id, target, store.get(item_id)?.value);
         accepted.push(item_id);
       } else {
         rejected.push(item_id);
@@ -59,7 +56,6 @@ router.post("/item/:id/target", (req, res) => {
 
   const ok = publishTargetToAvailableBrokers(item.id, target);
   if (!ok) return res.status(500).json({ error: "Failed to publish target to MQTT broker" });
-  historyStore.startDispenseTracking(item.id, target, store.get(item.id)?.value);
   res.json({ item_id: item.id, target });
 });
 

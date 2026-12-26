@@ -259,7 +259,7 @@ export default function App() {
           <HoppersTab items={items} manualOverrides={manualOverrides} />
         )}
 
-        {activeTab === "history" && <HistoryTab />}
+        {activeTab === "history" && <HistoryTab items={items} />}
       </main>
     </div>
   );

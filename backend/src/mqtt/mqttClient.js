@@ -9,6 +9,7 @@ const mqtt = require("mqtt");
 const env = require("../config/env");
 const { ITEM_REGISTRY, findItem, dispensableItems } = require("../config/itemRegistry");
 const store = require("../state/store");
+const history = require("../history/history");
 
 let client = null;
 let onUpdateCallback = null;
@@ -57,6 +58,7 @@ function connect(onUpdate) {
     console.log("[MQTT] Connected to Mosquitto.");
     client.subscribe(topicValues("esp1"));
     client.subscribe(topicStatus("esp1"));
+    client.subscribe(`${PREFIX}/esp1/connection`);
     client.subscribe(topicActuatorState("esp1"));
     client.subscribe(topicValues("esp2"));
     client.subscribe(topicStatus("esp2"));
@@ -70,9 +72,20 @@ function connect(onUpdate) {
   });
 
   client.on("reconnect", () => console.log("[MQTT] Reconnecting..."));
+  client.on("close", () => history.disconnect());
   client.on("error", (err) => console.error("[MQTT] Error:", err.message));
 
-  client.on("message", (topic, payloadBuf) => {
+  client.on("message", (topic, payloadBuf, packet) => {
+    if (topic === `${PREFIX}/esp1/connection`) {
+      const value = payloadBuf.toString();
+      if (!packet?.retain) history.observe(topic, { value });
+      if (!["online", "offline"].includes(value)) return;
+      const updated = store.setValue("esp1_status", value, "");
+      const deviceStatus = store.setDeviceStatus("esp1", value);
+      if (onUpdateCallback) onUpdateCallback("esp1_status", { ...updated, deviceStatus });
+      return;
+    }
+
     let payload;
     try {
       payload = JSON.parse(payloadBuf.toString());
@@ -80,7 +93,10 @@ function connect(onUpdate) {
       console.warn(`[MQTT] Non-JSON payload on ${topic}, ignoring`);
       return;
     }
-    handleIncoming(topic, payload);
+    if (payload && typeof payload === "object") {
+      if (!packet?.retain) history.observe(topic, payload);
+      handleIncoming(topic, payload);
+    }
   });
 }
 
@@ -418,6 +434,7 @@ function publishTarget(item_id, target) {
         target: target
       })
     );
+    history.command(item.id, target);
 
     return true;
   } catch (err) {
