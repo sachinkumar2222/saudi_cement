@@ -37,7 +37,7 @@ function HopperCard({ id, label }) {
       <label className="text-[20px] text-gray-700 font-semibold flex items-center gap-1.5">
         {label} Target (g)
         <span className="text-[13px] bg-gray-100 text-gray-700 font-bold rounded px-2 py-0.5">
-          {id === "sand" ? "ESP1" : "ESP3"}
+          ESP1
         </span>
       </label>
       <input

@@ -157,7 +157,7 @@ export default function HoppersTab({ items }) {
             Dispensing System
           </span>
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-            ESP1 (Sand) • ESP3 (Gypsum, Clay, Iron Ore)
+            ESP1 (Gypsum, Clay, Iron Ore, Sand)
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -194,7 +194,7 @@ export default function HoppersTab({ items }) {
           const theme = HOPPER_THEMES[h.id] || HOPPER_THEMES.gypsum;
           const isBusy = sending[h.id];
           const msg = message[h.id];
-          const controllerSource = h.id === "sand" ? "ESP1" : "ESP3";
+          const controllerSource = "ESP1";
 
           return (
             <div

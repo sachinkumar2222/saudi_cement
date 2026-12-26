@@ -129,7 +129,7 @@ export default function HopperWidgetRoute({ hopperKeys = ["gypsum"] }) {
                   {theme.label} Hopper
                 </span>
                 <span className="text-[12px] bg-white/20 border border-white/25 font-bold px-2 py-0.5 rounded-full">
-                  {id === "sand" ? "ESP1" : "ESP3"}
+                  ESP1
                 </span>
               </div>
 
