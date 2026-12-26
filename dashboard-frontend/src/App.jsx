@@ -5,7 +5,6 @@ import KilnTab from "./components/KilnTab.jsx";
 import ConveyorsTab from "./components/ConveyorsTab.jsx";
 import HoppersTab from "./components/HoppersTab.jsx";
 import HistoryTab from "./components/HistoryTab.jsx";
-import OtaManagement from "./components/OtaManagement.jsx";
 import HopperWidgetRoute from "./components/HopperWidgetRoute.jsx";
 
 const TABS = [
@@ -56,12 +55,9 @@ export default function App() {
     refresh,
     refreshing,
     resetKilnBaseline,
-    otaStatus,
   } = useLiveData();
 
   const [activeTab, setActiveTab] = useState("relays");
-  const [showOtaSection, setShowOtaSection] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   // Theme state: checks ?theme= query param, localStorage, or defaults to clean light mode
   const [darkMode, setDarkMode] = useState(() => {
@@ -216,43 +212,8 @@ export default function App() {
             />
             <span>ESP2</span>
           </div>
-
-          {/* Options / OTA */}
-          <div className="relative">
-            <button
-              onClick={() => setMenuOpen(!menuOpen)}
-              className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 px-2.5 py-1 rounded-xl text-xs font-semibold cursor-pointer shadow-sm"
-            >
-              ⚙ Options
-            </button>
-            {menuOpen && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1 z-50">
-                <button
-                  onClick={() => {
-                    setShowOtaSection(!showOtaSection);
-                    setMenuOpen(false);
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-slate-700"
-                >
-                  {showOtaSection ? "⚡ Hide Firmware OTA" : "⚡ Show Firmware OTA"}
-                </button>
-              </div>
-            )}
-          </div>
         </div>
       </header>
-
-      {/* Hidden OTA Panel */}
-      {showOtaSection && (
-        <div className="mb-3 shrink-0">
-          <OtaManagement
-            otaStatus={otaStatus}
-            isEsp1Online={isEsp1Online}
-            isEsp2Online={isEsp2Online}
-            onClose={() => setShowOtaSection(false)}
-          />
-        </div>
-      )}
 
       {/* Tabs Navigation Bar */}
       <nav className="flex gap-2 mb-3 shrink-0">
