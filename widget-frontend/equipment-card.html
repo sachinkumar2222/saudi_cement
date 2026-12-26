@@ -82,39 +82,45 @@
       color: var(--accent, #fda4af);
     }
 
-    /* Segmented full-width ON/OFF track matching reference */
-    .pill-track {
+    /* Sleek 2-layer glassmorphic pill for actuator-only cards */
+    .pill-shell {
+      width: 276px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      padding: 4px;
-      border-radius: 12px;
-      background: rgba(10, 15, 28, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 5px;
+      border-radius: 16px;
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      user-select: none;
     }
 
     .state-btn {
-      padding: 11px 12px;
-      border-radius: 9px;
+      padding: 12px 14px;
+      border-radius: 12px;
       border: 1px solid transparent;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.68);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.72);
       font-size: 15px;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       cursor: pointer;
       outline: none;
-      transition: all 0.16s ease;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
     }
 
     .state-btn:hover:not(:disabled) {
       color: #ffffff;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-1px);
     }
 
     .state-btn:active:not(:disabled) {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
 
     .state-btn:disabled {
@@ -123,17 +129,17 @@
     }
 
     .state-btn.on.active {
-      background: #16a34a;
-      border-color: rgba(134, 239, 172, 0.7);
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border-color: rgba(134, 239, 172, 0.65);
       color: #ffffff;
-      box-shadow: 0 0 14px rgba(22, 163, 74, 0.65);
+      box-shadow: 0 4px 16px rgba(34, 197, 94, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
     .state-btn.off.active {
-      background: #dc2626;
-      border-color: rgba(252, 165, 165, 0.7);
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-color: rgba(252, 165, 165, 0.65);
       color: #ffffff;
-      box-shadow: 0 0 14px rgba(220, 38, 38, 0.65);
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.3);
     }
 
     /* Hopper-reading style for sensor-only card */
@@ -312,7 +318,7 @@
       if (cfg.actuator) {
         [c0, c1] = cfg.actuator.cmds;
         actuatorHtml = `
-          <div class="pill-track">
+          <div class="pill-shell">
             <button class="state-btn on" id="btn-0">${c0.toUpperCase()}</button>
             <button class="state-btn off active" id="btn-1">${c1.toUpperCase()}</button>
           </div>
@@ -331,6 +337,8 @@
             </div>
           </div>
         `;
+      } else if (!cfg.sensor && cfg.actuator) {
+        root.innerHTML = actuatorHtml;
       } else {
         root.innerHTML = `
           <div class="card" style="--card-border:${cfg.border};--title-color:${cfg.titleColor};--accent:${cfg.accent};padding:8px 10px;">
