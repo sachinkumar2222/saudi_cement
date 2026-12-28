@@ -43,9 +43,10 @@ export default function KilnTab({
   manualOverrides,
 }) {
   const { startingTemp, afterHeaterTemp } = kilnTemperature || {};
+  const liveProbeTemp = items?.klin_dht_temp?.value ?? afterHeaterTemp;
   const hasStarting = startingTemp !== null && startingTemp !== undefined;
-  const hasAfter = afterHeaterTemp !== null && afterHeaterTemp !== undefined;
-  const delta = hasStarting && hasAfter ? (afterHeaterTemp - startingTemp).toFixed(1) : null;
+  const hasAfter = liveProbeTemp !== null && liveProbeTemp !== undefined;
+  const delta = hasStarting && hasAfter ? (liveProbeTemp - startingTemp).toFixed(1) : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -88,7 +89,7 @@ export default function KilnTab({
           </div>
           <div className="my-1.5">
             <span className="text-3xl font-extrabold tracking-tight">
-              {hasAfter ? Number(afterHeaterTemp).toFixed(1) : "--"}
+              {hasAfter ? Number(liveProbeTemp).toFixed(1) : "--"}
             </span>
             <span className="text-sm font-semibold opacity-85 ml-1">°C</span>
           </div>

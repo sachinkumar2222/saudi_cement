@@ -92,8 +92,8 @@ function updateKilnTemperature({ currentTemp, heaterState }) {
   }
   kilnTemperature.heaterWasOn = heaterNowOn;
 
-  // Always update the live after-heater reading when heater is on
-  if (heaterNowOn && currentTemp !== null) {
+  // Always update the live probe reading whenever a valid temp arrives
+  if (currentTemp !== null && currentTemp !== undefined) {
     kilnTemperature.afterHeaterTemp = currentTemp;
   }
 
