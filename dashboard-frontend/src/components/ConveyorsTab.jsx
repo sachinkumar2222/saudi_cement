@@ -2,7 +2,8 @@ import ActuatorControl from "./ActuatorControl.jsx";
 
 const CONVEYORS = [
   { id: "conveyor_1", label: "Conveyor 1", tag: "FEED", tagColor: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" },
-  { id: "conveyor_2", label: "Crusher + Conveyor 2", tag: "CRUSHER", tagColor: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" },
+  { id: "crusher", label: "Crusher", tag: "CRUSHER", tagColor: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" },
+  { id: "conveyor_2", label: "Conveyor 2", tag: "CRUSHER", tagColor: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" },
   { id: "conveyor_3", label: "Conveyor 3", tag: "TRANSFER", tagColor: "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300" },
   { id: "conveyor_4", label: "Conveyor 4", tag: "TRANSFER", tagColor: "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300" },
 ];

@@ -5,7 +5,8 @@ import KilnAutoTriggerCard from "./KilnAutoTriggerCard.jsx";
 const ACTUATORS = [
   { id: "lime_stone", label: "Lime Stone Gate", commands: ["open", "close"], tag: "GATE", tagColor: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" },
   { id: "conveyor_1", label: "Conveyor 1", tag: "FEED", tagColor: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" },
-  { id: "conveyor_2", label: "Crusher + Conv 2", tag: "FEED", tagColor: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" },
+  { id: "crusher", label: "Crusher", tag: "FEED", tagColor: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" },
+  { id: "conveyor_2", label: "Conveyor 2", tag: "FEED", tagColor: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" },
   { id: "conveyor_3", label: "Conveyor 3", tag: "CONVEYOR", tagColor: "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300" },
   { id: "conveyor_4", label: "Conveyor 4", tag: "CONVEYOR", tagColor: "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300" },
   { id: "klin", label: "Kiln Motor", tag: "KILN", tagColor: "bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300" },
@@ -45,7 +46,7 @@ export default function AllControlsTab({ items, manualOverrides }) {
         ))}
 
         {/* Balancing Hardware Info Banner to fill row 4 symmetrically */}
-        <div className="hidden lg:flex col-span-3 items-center justify-between px-4 py-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 shadow-sm transition-colors">
+        <div className="hidden lg:flex col-span-2 items-center justify-between px-4 py-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 shadow-sm transition-colors">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span className="font-bold text-slate-700 dark:text-slate-200">
